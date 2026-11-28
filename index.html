@@ -640,6 +640,68 @@
     .checkbox-row input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
 
     .hint-text { font-size: 12px; color: var(--text-dim); line-height: 1.6; margin-top: 5px; }
+    .lang-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--info-bg);
+      color: var(--info);
+      font-weight: 500;
+      vertical-align: middle;
+    }
+    .lang-pill.jp { background: rgba(190, 146, 224, 0.16); color: #d5b4f0; }
+    .prompt-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .prompt-tab-btn {
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .prompt-tab-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(216, 200, 168, 0.12);
+    }
+    .qp-card {
+      background: var(--surface);
+      border: 1px solid #384652;
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 600px) { .qp-card { padding: 14px; } }
+    .qp-preview-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .qp-preview-bar strong { color: var(--accent); }
+    .dropzone-compact {
+      padding: 20px 18px;
+      margin-bottom: 18px;
+    }
+    .dropzone-compact h3 { font-size: 16px; margin-bottom: 4px; }
+    .dropzone-compact p { margin-bottom: 12px; font-size: 13px; }
 
     /* ===== Reader View ===== */
     #reader-view {
@@ -905,7 +967,7 @@
         <button class="btn" id="btn-backup-menu">備份 / 還原</button>
         <input type="file" id="file-import" accept=".json,.txt,.md" multiple />
         <input type="file" id="file-restore" accept=".json" />
-        <input type="file" id="file-ao3-html" accept=".html,.htm" />
+        <input type="file" id="file-ao3-html" accept=".html,.htm,.txt,.md" />
       </div>
     </header>
 
@@ -930,20 +992,88 @@
     <section id="tab-workshop" style="display:none;">
       <div class="ws-toolbar">
         <select class="ws-select" id="ws-draft-select"></select>
-        <button class="btn btn-primary" id="btn-ws-upload">＋ 匯入 AO3 HTML</button>
-        <button class="btn" id="btn-ws-paste-raw">📝 貼上原文</button>
+        <button class="btn btn-primary" id="btn-ws-paste-raw">📋 貼上全文自動切分</button>
+        <button class="btn" id="btn-ws-upload">＋ 匯入 HTML / TXT</button>
         <button class="btn btn-danger" id="btn-ws-delete-draft" style="display:none;">刪除專案</button>
       </div>
 
-      <div id="ws-empty-dropzone" class="dropzone">
-        <h3>拖曳 AO3 下載的 HTML 檔到這裡</h3>
-        <p>
-          到 AO3 作品頁右上角點 <strong>Download → HTML</strong> 下載後直接拖進來（或按上方按鈕選檔）。<br>
-          支援<strong>免費手動切塊複製＋貼回組書</strong>，也支援<strong>填入 Gemini API Key 一鍵自動翻譯</strong>，免開終端機、全程視覺化操作。
-        </p>
+      <!-- Inline Quick Paste Full Text Card -->
+      <div id="ws-quick-paste-card" class="qp-card">
+        <div class="ws-card-head" style="margin-bottom:10px;">
+          <div>
+            <h3 class="ws-card-title">📋 貼上全文自動切分</h3>
+            <div style="font-size:12.5px; color:var(--text-muted); margin-top:3px;">
+              直接把從 Pixiv、AO3 或網頁複製的整篇英文／日文文章貼進下方框內，立即自動偵測語系、分章與切塊。
+            </div>
+          </div>
+          <button class="btn btn-sm" id="btn-qp-collapse" style="display:none;">收合</button>
+        </div>
+
+        <textarea class="ws-textarea sans" id="ws-quick-paste-text" style="min-height:175px;" placeholder="直接按 Ctrl+V 貼上全文（支援 Pixiv [chapter:標題]、[newpage]、[[rb:漢字 > 讀音]]、小說家吧 ｜漢字《讀音》、## 章節、第1話）..."></textarea>
+
+        <div class="qp-preview-bar">
+          <span id="ws-qp-preview">等待貼上原文（貼上後會即時顯示偵測語系與預計切分塊數）</span>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button class="btn btn-sm" id="btn-ws-qp-clear">清空</button>
+            <button class="btn btn-sm btn-primary" id="btn-ws-qp-split">✂️ 立即切分並建立專案</button>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-top:10px;">
+          <label class="checkbox-row">
+            <input type="checkbox" id="ws-qp-auto-split" checked />
+            <span>貼上全文後<strong>立即自動切分</strong>（取消勾選則先預覽字數、調好設定再手動按切分）</span>
+          </label>
+        </div>
+
+        <details class="ws-details" style="margin-top:12px; margin-bottom:0;">
+          <summary>選填：作品名稱、作者、分級、振假名與單塊字數上限（也可切分後再改）</summary>
+          <div class="ws-details-body">
+            <div class="ws-grid-2">
+              <div class="field">
+                <label>作品名稱（留空會自動擷取第一行標題或預設命名）</label>
+                <input type="text" id="qp-title" placeholder="例如：雨の日の約束" />
+              </div>
+              <div class="field">
+                <label>作者（選填）</label>
+                <input type="text" id="qp-author" placeholder="Unknown" />
+              </div>
+              <div class="field">
+                <label>分級印章</label>
+                <select id="qp-rating">
+                  <option value="未分">未分</option>
+                  <option value="普遍">普遍</option>
+                  <option value="保護">保護</option>
+                  <option value="輔導">輔導</option>
+                  <option value="限制">限制</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>日文振假名（Ruby）處理方式</label>
+                <select id="qp-ruby-mode">
+                  <option value="parens">括號保留全部：本気（マジ）</option>
+                  <option value="katakana_only">僅保留片假名／英數特殊讀音</option>
+                  <option value="strip">純留漢字，完全移除振假名</option>
+                </select>
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label>英文每塊詞數上限</label>
+                <input type="number" id="qp-max-en" min="500" max="8000" step="100" value="2500" />
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label>日文／中文每塊字元上限</label>
+                <input type="number" id="qp-max-cjk" min="800" max="12000" step="200" value="4000" />
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div id="ws-empty-dropzone" class="dropzone dropzone-compact">
+        <h3>或者拖曳 AO3 HTML / .txt / .md 檔案到這裡</h3>
+        <p>支援 AO3 <strong>Download → HTML</strong> 與本地 <strong>.txt / .md</strong> 小說檔，自動偵測語系套用英／日獨立提示詞。</p>
         <div class="empty-actions">
-          <button class="btn btn-primary" id="btn-dz-pick">選擇 AO3 HTML 檔案</button>
-          <button class="btn" id="btn-dz-paste">直接貼上英文／日文原文</button>
+          <button class="btn" id="btn-dz-pick">選擇 HTML / TXT 檔案</button>
         </div>
       </div>
 
@@ -1063,40 +1193,32 @@
     <div class="modal" id="book-modal-content"></div>
   </div>
 
-  <!-- ===== PASTE RAW TEXT MODAL ===== -->
+  <!-- ===== APPEND CHAPTER MODAL ===== -->
   <div class="overlay" id="paste-raw-overlay">
     <div class="modal">
       <div class="modal-header">
-        <h3 class="modal-title">貼上原文建立翻譯專案</h3>
+        <h3 class="modal-title" id="append-modal-title">貼上原文追加新章節</h3>
         <button class="icon-btn" id="btn-close-paste-raw">✕</button>
       </div>
       <div class="field">
-        <label>作品名稱</label>
-        <input type="text" id="raw-title" placeholder="例如：My Favorite Fic" />
-      </div>
-      <div class="ws-grid-2">
-        <div class="field">
-          <label>作者（選填）</label>
-          <input type="text" id="raw-author" placeholder="Unknown" />
-        </div>
-        <div class="field">
-          <label>分級</label>
-          <select id="raw-rating">
-            <option value="未分">未分</option>
-            <option value="普遍">普遍</option>
-            <option value="保護">保護</option>
-            <option value="輔導">輔導</option>
-            <option value="限制">限制</option>
-          </select>
-        </div>
+        <label>章節標題（選填，留空會自動編號或擷取原文標題）</label>
+        <input type="text" id="raw-title" placeholder="例如：第二章、Part 2 或留空" />
       </div>
       <div class="field">
-        <label>貼上英文或日文原文（可用 <code>## Chapter 1</code> 或 <code>第1章</code> 自動分章）</label>
-        <textarea class="ws-textarea sans" id="raw-text" style="min-height:200px;" placeholder="把原文貼在這裡..."></textarea>
+        <label>日文振假名（Ruby）處理方式</label>
+        <select id="raw-ruby-mode">
+          <option value="parens">括號保留全部振假名：本気（マジ）</option>
+          <option value="katakana_only">僅保留片假名／英數特殊讀音</option>
+          <option value="strip">純留漢字，完全移除振假名</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>貼上這一章的原文（會自動切塊並追加到這部作品後方）</label>
+        <textarea class="ws-textarea sans" id="raw-text" style="min-height:220px;" placeholder="把下一頁或下一章的原文貼在這裡..."></textarea>
       </div>
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
         <button class="btn" id="btn-cancel-paste-raw">取消</button>
-        <button class="btn btn-primary" id="btn-create-paste-raw">自動切塊並建立專案</button>
+        <button class="btn btn-primary" id="btn-create-paste-raw">✂️ 自動切塊並追加到本作</button>
       </div>
     </div>
   </div>
@@ -1153,6 +1275,26 @@
    - 完整保留原文的斜體標記（*...*）、粗體標記（**...**）與場景分隔線（---）。
    - 保持與原文一致的段落切分。
 5. 純粹輸出：只輸出翻譯後的正文，不要加上「以下是翻譯」或任何譯者評論。`;
+
+    const DEFAULT_PROMPT_JP = `你是一位精通日文同人小說與文學翻譯的台灣繁體中文譯者。請將以下日文小說翻譯為自然、流暢且忠實原作語氣的「台灣繁體中文」。
+
+請嚴格遵守以下翻譯原則：
+1. 台灣繁體中文與自然口語：
+   - 使用道地、俐落的台灣繁體中文書面語與口語，避免生硬日譯腔（如過度直譯「的說」、「……了起來」、「不由得……」、「不禁……」等）與中國大陸慣用語。
+   - 依角色個性區分對話語氣，忠實轉化日文第一人稱（俺／僕／私／あたし 等）與語尾助詞所傳達的距離感、傲氣、委婉或親暱，不要全部翻成同一種平淡口吻。
+2. 人名、稱謂與專有名詞：
+   - 若專屬名詞表有指定譯名或稱呼，請嚴格遵守。
+   - 角色的原有漢字姓名請直接沿用原本漢字（勿隨意改字）；片假名外來人名可保留慣用譯名或視情境處理。
+   - 敬稱（～さん、～先輩、～ちゃん、～くん 等）請依角色關係自然轉化（如「學姊」、「前輩」、直呼名字或親切暱稱），避免生硬直翻成「某某桑」。
+3. 節奏、留白與對話排版：
+   - 保留日文小說特有的敘事節奏、心理獨白、停頓、省略號（……）與破折號（——），不要自行把簡短有力的句子擴寫成冗長書面語，也不要自行添加過度煽情的形容詞。
+   - 完整保留原本的段落切分與場景分隔線（---），對話引號統一使用台灣繁體中文全形引號「」與『』。
+4. 振假名與特殊讀音（当て字）：
+   - 原文中若出現「漢字（讀音）」格式（例如「本気（マジ）」、「運命（さだめ）」、「世界（セカイ）」），代表作者刻意安排的特殊讀音或雙關語。
+   - 若為一般注音，請直接譯出自然詞義即可，不需硬留括號；若帶有明顯雙關、反諷或語氣反差，請在流暢前提下設法傳達其雙重含義，必要時可保留簡短括號附註。
+5. 忠實完整與純粹輸出：
+   - 絕不刪減、濃縮、審查或跳過任何段落與細節（包含成人、暴力、心理壓抑或敏感描寫，請以自然寫實的筆調如實翻譯）。
+   - 只輸出翻譯後的正文，不要加上任何「以下是翻譯」、「譯註」或額外評論。`;
 
     function toChineseNum(num) {
       if (!Number.isInteger(num) || num <= 0) return '';
@@ -1337,9 +1479,15 @@
     const defaultSettings = { theme: 'dark', size: 18, lh: 1.9, font: 'serif', width: '720px' };
     let readerSettings = Object.assign({}, defaultSettings, JSON.parse(localStorage.getItem('ao3_reader_settings') || '{}'));
 
+    let wsPromptEditTab = null; // null = follow active draft language, or 'en' | 'jp'
+    let wsQuickPasteOpen = false; // toggled open when drafts exist; always open when no drafts
+
     const defaultWsPrefs = {
       mode: 'manual', // 'manual' | 'api'
       prompt: DEFAULT_PROMPT,
+      promptJp: DEFAULT_PROMPT_JP,
+      rubyMode: 'parens', // 'parens' | 'katakana_only' | 'strip'
+      autoSplitOnPaste: true,
       includePromptOnCopy: true,
       rememberKey: false,
       apiKey: '',
@@ -1900,16 +2048,96 @@
       if (cur) cur.scrollIntoView({ block: 'center' });
     }
 
-    /* ========= 7. Client-Side AO3 HTML Parser & Smart Chunker ========= */
-    function domNodeToMarkdown(node) {
+    /* ========= 7. Client-Side AO3 HTML / Pixiv TXT Parser, Ruby & Language Detection ========= */
+    function formatRubyPair(base, rt, rubyMode = 'parens') {
+      const b = String(base || '').trim();
+      const r = String(rt || '').trim();
+      if (!b) return '';
+      if (!r || rubyMode === 'strip') return b;
+      if (rubyMode === 'katakana_only') {
+        if (/[\u30a0-\u30ffA-Za-z0-9]/.test(r)) return `${b}（${r}）`;
+        return b;
+      }
+      return `${b}（${r}）`;
+    }
+
+    function processTextRuby(text, rubyMode = 'parens') {
+      let out = String(text || '');
+      // 1) Pixiv: [[rb:漢字 > ふりがな]] (supports full-width ＞)
+      out = out.replace(/\[\[rb:([^\n\]>＞]+?)\s*[>＞]\s*([^\n\]]+?)\]\]/g,
+        (_, b, r) => formatRubyPair(b, r, rubyMode));
+      // 2) Narou / Kakuyomu / Aozora explicit pipe: ｜漢字《ふりがな》
+      out = out.replace(/[|｜]([^《\n]{1,30}?)《([^》\n]{1,40}?)》/g,
+        (_, b, r) => formatRubyPair(b, r, rubyMode));
+      // 3) Kanji + 《kana/alphanumeric》 (strictly kana/alnum inside 《》 to never touch Chinese titles like 《王冠之重》)
+      out = out.replace(/([\u4e00-\u9fff々〆ヵヶ]+)《([\u3040-\u30ffー・･\sA-Za-z0-9]+)》/g,
+        (_, b, r) => formatRubyPair(b, r, rubyMode));
+      return out;
+    }
+
+    function renderDomRuby(rubyEl, rubyMode = 'parens') {
+      const out = [];
+      let curBase = '';
+      for (const child of rubyEl.childNodes) {
+        if (child.nodeType === Node.TEXT_NODE) {
+          curBase += child.textContent || '';
+        } else if (child.nodeType === Node.ELEMENT_NODE) {
+          const ctag = child.tagName.toLowerCase();
+          if (ctag === 'rp') continue;
+          if (ctag === 'rt') {
+            const rtText = (child.textContent || '').trim();
+            if (curBase.trim()) {
+              const lead = curBase.slice(0, curBase.length - curBase.trimStart().length);
+              const trail = curBase.slice(curBase.trimEnd().length);
+              out.push(lead + formatRubyPair(curBase, rtText, rubyMode) + trail);
+            }
+            curBase = '';
+          } else {
+            curBase += child.textContent || '';
+          }
+        }
+      }
+      if (curBase) out.push(curBase);
+      return out.join('');
+    }
+
+    function detectTextLanguage(text) {
+      const sample = String(text || '').slice(0, 6000);
+      const nonSpace = sample.replace(/\s+/g, '');
+      if (!nonSpace) return 'en';
+      const kanaMatches = nonSpace.match(/[\u3040-\u30ff]/g) || [];
+      // Japanese text almost always contains Hiragana/Katakana particles/okurigana
+      if (kanaMatches.length >= 12 || (kanaMatches.length / nonSpace.length) > 0.05) {
+        return 'jp';
+      }
+      return 'en';
+    }
+
+    function detectDraftLanguage(draft) {
+      if (!draft) return 'en';
+      if (draft.detectedLang === 'jp' || draft.detectedLang === 'en') return draft.detectedLang;
+      const sample = (draft.chapters || [])
+        .slice(0, 2)
+        .flatMap(ch => (ch.chunks || []).slice(0, 2).map(ck => ck.source || ''))
+        .join('\n');
+      return detectTextLanguage(sample || draft.original_title || '');
+    }
+
+    function resolveDraftLang(draft) {
+      if (draft && (draft.langMode === 'jp' || draft.langMode === 'en')) return draft.langMode;
+      return detectDraftLanguage(draft);
+    }
+
+    function domNodeToMarkdown(node, rubyMode = 'parens') {
       if (node.nodeType === Node.TEXT_NODE) return node.textContent || '';
       if (node.nodeType !== Node.ELEMENT_NODE) return '';
       const tag = node.tagName.toLowerCase();
-      if (tag === 'script' || tag === 'style') return '';
+      if (tag === 'script' || tag === 'style' || tag === 'rp') return '';
       if (tag === 'br') return '\n';
+      if (tag === 'ruby') return renderDomRuby(node, rubyMode);
 
       let inner = '';
-      for (const child of node.childNodes) inner += domNodeToMarkdown(child);
+      for (const child of node.childNodes) inner += domNodeToMarkdown(child, rubyMode);
 
       if (tag === 'em' || tag === 'i') {
         const stripped = inner.trim();
@@ -1928,14 +2156,14 @@
       return inner;
     }
 
-    function extractDomParagraphs(container) {
+    function extractDomParagraphs(container, rubyMode = 'parens') {
       if (!container) return [];
       const paragraphs = [];
 
       function walk(el) {
         for (const child of el.childNodes) {
           if (child.nodeType === Node.TEXT_NODE) {
-            const t = (child.textContent || '').trim();
+            const t = processTextRuby((child.textContent || '').trim(), rubyMode);
             if (t) paragraphs.push(t);
             continue;
           }
@@ -1946,13 +2174,13 @@
           if (tag === 'hr') {
             paragraphs.push('---');
           } else if (['p', 'blockquote', 'h3', 'h4', 'li'].includes(tag)) {
-            let txt = domNodeToMarkdown(child);
+            let txt = processTextRuby(domNodeToMarkdown(child, rubyMode), rubyMode);
             txt = txt.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
             if (txt) paragraphs.push(txt);
           } else if (['div', 'section', 'ul', 'ol', 'center'].includes(tag)) {
             walk(child);
           } else {
-            const txt = domNodeToMarkdown(child).trim();
+            const txt = processTextRuby(domNodeToMarkdown(child, rubyMode).trim(), rubyMode);
             if (txt) paragraphs.push(txt);
           }
         }
@@ -1962,8 +2190,8 @@
       return paragraphs;
     }
 
-    function extractDomTextBlock(container) {
-      return extractDomParagraphs(container).join('\n\n').trim();
+    function extractDomTextBlock(container, rubyMode = 'parens') {
+      return extractDomParagraphs(container, rubyMode).join('\n\n').trim();
     }
 
     function estimateLength(text) {
@@ -2017,7 +2245,7 @@
       return chunks;
     }
 
-    function parseAo3HtmlString(filename, htmlString) {
+    function parseAo3HtmlString(filename, htmlString, rubyMode = wsPrefs.rubyMode || 'parens') {
       const parser = new DOMParser();
       const doc = parser.parseFromString(htmlString, 'text/html');
       const preface = doc.getElementById('preface') || doc.body;
@@ -2072,7 +2300,7 @@
         const prev = bq.previousElementSibling;
         const heading = prev ? prev.textContent.trim().toLowerCase() : '';
         const parentCls = bq.parentElement ? (bq.parentElement.className || '').toLowerCase() : '';
-        const val = extractDomTextBlock(bq);
+        const val = extractDomTextBlock(bq, rubyMode);
         if (!val) return;
         if (heading.includes('summary') || parentCls.includes('summary')) summary = val;
         else if (heading.includes('note') || parentCls.includes('note')) {
@@ -2100,15 +2328,15 @@
             chDiv.querySelectorAll('div.notes').forEach(nd => {
               const bq = nd.querySelector('blockquote.userstuff');
               if (!bq) return;
-              if (nd.classList.contains('end')) end_notes = extractDomTextBlock(bq);
-              else begin_notes = extractDomTextBlock(bq);
+              if (nd.classList.contains('end')) end_notes = extractDomTextBlock(bq, rubyMode);
+              else begin_notes = extractDomTextBlock(bq, rubyMode);
             });
 
             let bodyDiv = null;
             for (const u of chDiv.querySelectorAll('div.userstuff')) {
               if (!u.closest('.notes') && !u.closest('.summary')) { bodyDiv = u; break; }
             }
-            const paras = extractDomParagraphs(bodyDiv);
+            const paras = extractDomParagraphs(bodyDiv, rubyMode);
             if (paras.length) {
               rawChapters.push({ original_title: chTitle, begin_notes, end_notes, paragraphs: paras });
             }
@@ -2122,7 +2350,7 @@
               const hNode = child.querySelector('h2, h3');
               const rawT = hNode ? hNode.textContent.replace(/\s+/g, ' ').trim() : '';
               const cleanT = rawT.replace(/^Chapter\s+\d+\s*[:：\-—]?\s*/i, '').trim();
-              const bNotes = Array.from(child.querySelectorAll('blockquote.userstuff')).map(extractDomTextBlock).filter(Boolean);
+              const bNotes = Array.from(child.querySelectorAll('blockquote.userstuff')).map(bq => extractDomTextBlock(bq, rubyMode)).filter(Boolean);
               if (cls.includes('endnote') || rawT.toLowerCase().includes('end notes')) {
                 if (rawChapters.length && bNotes.length) {
                   rawChapters[rawChapters.length - 1].end_notes = bNotes.join('\n\n');
@@ -2131,7 +2359,7 @@
                 curMeta = { title: cleanT, begin_notes: bNotes.join('\n\n') };
               }
             } else if (child.classList.contains('userstuff')) {
-              const paras = extractDomParagraphs(child);
+              const paras = extractDomParagraphs(child, rubyMode);
               if (paras.length) {
                 rawChapters.push({
                   original_title: curMeta.title || `Chapter ${rawChapters.length + 1}`,
@@ -2144,13 +2372,13 @@
             } else if (cls.includes('endnote') || cid.startsWith('endnotes')) {
               const bq = child.querySelector('blockquote.userstuff');
               if (bq && rawChapters.length) {
-                rawChapters[rawChapters.length - 1].end_notes = extractDomTextBlock(bq);
+                rawChapters[rawChapters.length - 1].end_notes = extractDomTextBlock(bq, rubyMode);
               }
             }
           }
         } else {
           const target = chaptersRoot.querySelector('div.userstuff') || chaptersRoot;
-          const paras = extractDomParagraphs(target);
+          const paras = extractDomParagraphs(target, rubyMode);
           if (paras.length) {
             rawChapters.push({ original_title: original_title, begin_notes: '', end_notes: '', paragraphs: paras });
           }
@@ -2160,7 +2388,7 @@
       // Afterword end notes
       const afterword = doc.getElementById('afterword');
       if (afterword && rawChapters.length) {
-        const endBqs = Array.from(afterword.querySelectorAll('blockquote.userstuff')).map(extractDomTextBlock).filter(Boolean);
+        const endBqs = Array.from(afterword.querySelectorAll('blockquote.userstuff')).map(bq => extractDomTextBlock(bq, rubyMode)).filter(Boolean);
         if (endBqs.length) {
           const last = rawChapters[rawChapters.length - 1];
           last.end_notes = [last.end_notes, ...endBqs].filter(Boolean).join('\n\n');
@@ -2184,6 +2412,9 @@
         chunks: chunkParagraphList(ch.paragraphs, wsPrefs.maxWordsEn, wsPrefs.maxCharsCjk)
       }));
 
+      const sampleText = rawChapters.slice(0, 2).flatMap(c => c.paragraphs.slice(0, 20)).join('\n');
+      const detectedLang = detectTextLanguage(sampleText || original_title);
+
       return {
         id: 'draft_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         bookId: 'ao3_' + hashString(`${original_title}:${author}`).toString(16),
@@ -2200,51 +2431,109 @@
         work_notes_src: work_notes,
         work_notes: work_notes,
         glossary: '',
+        detectedLang,
+        langMode: 'auto',
+        sourceType: 'AO3 HTML',
         chapters,
         updatedAt: Date.now()
       };
     }
 
-    function createDraftFromRawText(title, author, rating, rawText) {
-      const cleanTitle = (title || '').trim() || '未命名作品';
-      const lines = rawText.replace(/\r\n/g, '\n').split('\n');
-      const headingRe = /^(?:#{1,3}\s+|Chapter\s+\d+\s*[:：\-—]?\s*|第[0-9一二三四五六七八九十百千]+[章回節]\s*[:：\-—]?\s*)(.*)$/i;
+    function parseTextNovelLines(rawText, { fallbackTitle = '未命名作品', author = 'Unknown', rating = '未分', rubyMode = 'parens', parseHeaders = false } = {}) {
+      const cleaned = String(rawText || '').replace(/^\ufeff/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      const lines = cleaned.split('\n');
+
+      let title = (fallbackTitle || '').trim();
+      let finalAuthor = (author || '').trim() || 'Unknown';
+      let finalRating = rating || '未分';
+      const tags = [];
+
+      let bodyStart = 0;
+      if (parseHeaders) {
+        const headerRe = /^(Title|Author|Rating|Tags|書名|作者|分級|標籤)\s*[:：]\s*(.+)$/i;
+        for (let i = 0; i < Math.min(10, lines.length); i++) {
+          const s = lines[i].trim();
+          if (!s) { bodyStart = i + 1; continue; }
+          const m = s.match(headerRe);
+          if (!m) break;
+          const k = m[1].toLowerCase();
+          const v = m[2].trim();
+          if ((k === 'title' || k === '書名') && v) title = v;
+          else if ((k === 'author' || k === '作者') && v) finalAuthor = v;
+          else if ((k === 'rating' || k === '分級') && v) finalRating = RATING_MAP[v.toLowerCase()] || v.slice(0, 2);
+          else if ((k === 'tags' || k === '標籤') && v) tags.push(...v.split(/[,，、/]/).map(x => x.trim()).filter(Boolean));
+          bodyStart = i + 1;
+        }
+      }
+
+      const bodyLines = lines.slice(bodyStart);
+      const pixivChRe = /^\[chapter:(.+?)\]$/i;
+      const mdChRe = /^#{1,3}\s+(.+)$/;
+      const namedChRe = /^(?:Chapter\s+\d+\s*[:：\-—]?\s*(.*)|第[0-9０-９一二三四五六七八九十百千]+[章話回節]\s*[:：\-—　 ]*(.*)|(?:プロローグ|エピローグ|序章|終章|番外編)(?:\s*[:：\-—　 ]*(.*))?)$/i;
+      const dividerRe = /^(?:\[newpage\]|[-—─―_*＊・◆◇■□✦☆★]{3,}(?:\s*[-—─―_*＊・◆◇■□✦☆★]+)*)$/i;
+      const ignorePixivTagRe = /^\[(?:pixivimage|uploadedimage|jump):[^\]]+\]$/i;
 
       const rawChapters = [];
       let curTitle = '';
-      let buf = [];
+      let curParas = [];
 
-      const flush = () => {
-        const joined = buf.join('\n').trim();
-        if (joined) {
-          const paras = joined.split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
-          if (paras.length) {
-            rawChapters.push({ original_title: curTitle || `第 ${rawChapters.length + 1} 章`, paragraphs: paras });
-          }
+      const flushChapter = () => {
+        while (curParas.length && curParas[0] === '---') curParas.shift();
+        while (curParas.length && curParas[curParas.length - 1] === '---') curParas.pop();
+        if (curParas.length > 0) {
+          rawChapters.push({
+            original_title: curTitle || (rawChapters.length === 0 ? (title || '正文') : `第 ${rawChapters.length + 1} 章`),
+            paragraphs: curParas
+          });
         }
-        buf = [];
+        curParas = [];
       };
 
-      for (const line of lines) {
-        const m = line.trim().match(headingRe);
-        if (m) {
-          flush();
-          curTitle = (m[1] || line.trim().replace(/^#+\s*/, '')).trim();
-        } else {
-          buf.push(line);
+      for (const rawLine of bodyLines) {
+        const stripped = rawLine.trim();
+        if (!stripped) continue;
+        if (ignorePixivTagRe.test(stripped)) continue;
+
+        const mPx = stripped.match(pixivChRe);
+        if (mPx) {
+          flushChapter();
+          curTitle = processTextRuby(mPx[1].trim(), rubyMode);
+          continue;
         }
-      }
-      flush();
+        const mMd = stripped.match(mdChRe);
+        if (mMd) {
+          flushChapter();
+          curTitle = processTextRuby(mMd[1].trim(), rubyMode);
+          continue;
+        }
+        if (stripped.length <= 45 && namedChRe.test(stripped)) {
+          flushChapter();
+          curTitle = processTextRuby(stripped, rubyMode);
+          continue;
+        }
+        if (dividerRe.test(stripped)) {
+          if (curParas.length && curParas[curParas.length - 1] !== '---') curParas.push('---');
+          continue;
+        }
 
-      if (rawChapters.length === 0) {
-        const paras = rawText.trim().split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
-        rawChapters.push({ original_title: cleanTitle, paragraphs: paras });
+        // Preserve single-line paragraph breaks (standard in Japanese Pixiv novels) and strip leading full-width indent
+        const cleanP = processTextRuby(stripped.replace(/^　+/, ''), rubyMode);
+        if (cleanP) curParas.push(cleanP);
+      }
+      flushChapter();
+
+      const finalTitle = title || (rawChapters[0] && rawChapters[0].original_title) || '未命名作品';
+      if (rawChapters.length === 1 && rawChapters[0].original_title === '正文') {
+        rawChapters[0].original_title = finalTitle;
       }
 
-      const word_count = estimateLength(rawText).count;
+      const allText = rawChapters.flatMap(c => c.paragraphs).filter(p => p !== '---').join('\n');
+      const word_count = estimateLength(allText).count;
+      const detectedLang = detectTextLanguage(allText || finalTitle);
+
       const chapters = rawChapters.map(ch => ({
         original_title: ch.original_title,
-        title: ch.original_title,
+        title: /^Chapter\s+\d+$/i.test(ch.original_title) ? '' : ch.original_title,
         begin_notes_src: '',
         begin_notes: '',
         end_notes_src: '',
@@ -2255,23 +2544,46 @@
 
       return {
         id: 'draft_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        bookId: 'raw_' + hashString(`${cleanTitle}:${author || 'Unknown'}:${Date.now()}`).toString(16),
-        title: cleanTitle,
-        original_title: cleanTitle,
-        author: (author || '').trim() || 'Unknown',
-        rating: rating || '未分',
+        bookId: 'txt_' + hashString(`${finalTitle}:${finalAuthor}:${Date.now()}`).toString(16),
+        title: finalTitle,
+        original_title: finalTitle,
+        author: finalAuthor,
+        rating: finalRating,
         word_count,
-        cover_color: hashColor(cleanTitle),
-        tags_src: [],
-        tags: [],
+        cover_color: hashColor(`${finalTitle}:${finalAuthor}`),
+        tags_src: tags,
+        tags,
         summary_src: '',
         summary: '',
         work_notes_src: '',
         work_notes: '',
         glossary: '',
+        detectedLang,
+        langMode: 'auto',
+        sourceType: parseHeaders ? 'TXT / MD' : '貼上原文',
         chapters,
         updatedAt: Date.now()
       };
+    }
+
+    function createDraftFromRawText(title, author, rating, rawText, rubyMode = wsPrefs.rubyMode || 'parens') {
+      return parseTextNovelLines(rawText, {
+        fallbackTitle: (title || '').trim(),
+        author,
+        rating,
+        rubyMode,
+        parseHeaders: false
+      });
+    }
+
+    function parseTextNovelFile(filename, rawText, rubyMode = wsPrefs.rubyMode || 'parens') {
+      return parseTextNovelLines(rawText, {
+        fallbackTitle: filename.replace(/\.(txt|md)$/i, ''),
+        author: 'Unknown',
+        rating: '未分',
+        rubyMode,
+        parseHeaders: true
+      });
     }
 
     /* ========= 8. Gemini REST API Client (Browser Direct) ========= */
@@ -2281,7 +2593,10 @@
     }
 
     function buildSystemPromptForDraft(draft) {
-      let sys = (wsPrefs.prompt || DEFAULT_PROMPT).trim();
+      const lang = resolveDraftLang(draft);
+      let sys = lang === 'jp'
+        ? (wsPrefs.promptJp || DEFAULT_PROMPT_JP).trim()
+        : (wsPrefs.prompt || DEFAULT_PROMPT).trim();
       if (draft && draft.glossary && draft.glossary.trim()) {
         sys += `\n\n【本作專屬名詞表與角色設定（請嚴格遵守）】\n${draft.glossary.trim()}`;
       }
@@ -2416,17 +2731,120 @@
       }
     }
 
+    function syncQuickPasteControls() {
+      const autoCb = document.getElementById('ws-qp-auto-split');
+      if (autoCb) autoCb.checked = wsPrefs.autoSplitOnPaste !== false;
+      const rubySel = document.getElementById('qp-ruby-mode');
+      if (rubySel) rubySel.value = wsPrefs.rubyMode || 'parens';
+      const maxEn = document.getElementById('qp-max-en');
+      if (maxEn) maxEn.value = wsPrefs.maxWordsEn || 2500;
+      const maxCjk = document.getElementById('qp-max-cjk');
+      if (maxCjk) maxCjk.value = wsPrefs.maxCharsCjk || 4000;
+    }
+
+    function updateQuickPastePreview() {
+      const ta = document.getElementById('ws-quick-paste-text');
+      const bar = document.getElementById('ws-qp-preview');
+      if (!ta || !bar) return;
+      const text = ta.value.trim();
+      if (!text) {
+        bar.innerHTML = '等待貼上原文（貼上後會即時顯示偵測語系與預計切分塊數）';
+        return;
+      }
+      const rubyMode = (document.getElementById('qp-ruby-mode') && document.getElementById('qp-ruby-mode').value) || wsPrefs.rubyMode || 'parens';
+      const enLim = Math.max(500, parseInt((document.getElementById('qp-max-en') && document.getElementById('qp-max-en').value) || wsPrefs.maxWordsEn, 10) || 2500);
+      const cjkLim = Math.max(800, parseInt((document.getElementById('qp-max-cjk') && document.getElementById('qp-max-cjk').value) || wsPrefs.maxCharsCjk, 10) || 4000);
+      const prevEn = wsPrefs.maxWordsEn, prevCjk = wsPrefs.maxCharsCjk;
+      wsPrefs.maxWordsEn = enLim;
+      wsPrefs.maxCharsCjk = cjkLim;
+      const temp = parseTextNovelLines(text, { fallbackTitle: '預覽', rubyMode, parseHeaders: false });
+      wsPrefs.maxWordsEn = prevEn;
+      wsPrefs.maxCharsCjk = prevCjk;
+
+      const totalChunks = temp.chapters.reduce((s, c) => s + c.chunks.length, 0);
+      const langStr = temp.detectedLang === 'jp' ? '日文' : '英文／其他';
+      const unitStr = temp.detectedLang === 'jp' ? '字' : '詞';
+      bar.innerHTML = `偵測語系：<strong>${langStr}</strong> · 約 <strong>${(temp.word_count || 0).toLocaleString()}</strong> ${unitStr} · 預計切分為 <strong>${temp.chapters.length}</strong> 章、<strong>${totalChunks}</strong> 個區塊`;
+    }
+
+    async function executeQuickPasteSplit() {
+      const ta = document.getElementById('ws-quick-paste-text');
+      const rawText = (ta ? ta.value : '').trim();
+      if (!rawText) { showToast('請先在輸入框貼上原文'); return; }
+
+      const chosenRuby = document.getElementById('qp-ruby-mode').value || 'parens';
+      const enLim = Math.max(500, parseInt(document.getElementById('qp-max-en').value, 10) || 2500);
+      const cjkLim = Math.max(800, parseInt(document.getElementById('qp-max-cjk').value, 10) || 4000);
+      wsPrefs.rubyMode = chosenRuby;
+      wsPrefs.maxWordsEn = enLim;
+      wsPrefs.maxCharsCjk = cjkLim;
+      saveWsPrefs();
+
+      const customTitle = document.getElementById('qp-title').value.trim();
+      const customAuthor = document.getElementById('qp-author').value.trim();
+      const customRating = document.getElementById('qp-rating').value || '未分';
+
+      // Auto-infer a neat short title if blank and first line looks like a title (<= 36 chars)
+      let inferredTitle = customTitle;
+      if (!inferredTitle) {
+        const firstLine = rawText.split('\n').map(s => s.trim()).find(Boolean) || '';
+        const cleanedFirst = firstLine.replace(/^\[chapter:(.+?)\]$/i, '$1').replace(/^#{1,3}\s+/, '').trim();
+        if (cleanedFirst && cleanedFirst.length <= 36 && !/[。．.!?！？]$/.test(cleanedFirst)) {
+          inferredTitle = cleanedFirst;
+        } else {
+          const d = new Date();
+          inferredTitle = `貼上文章 ${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        }
+      }
+
+      const draft = createDraftFromRawText(inferredTitle, customAuthor, customRating, rawText, chosenRuby);
+      if (!draft.chapters || draft.chapters.length === 0) {
+        showToast('無法切分內容，請確認已貼入有效文字');
+        return;
+      }
+
+      await idbPut('drafts', draft);
+      drafts = await idbAll('drafts');
+      activeDraftId = draft.id;
+      wsPromptEditTab = null;
+      wsQuickPasteOpen = false;
+      wsChapterFilter = draft.chapters.length > 5 ? '0' : 'all';
+
+      // Clear quick paste inputs for next use
+      ta.value = '';
+      document.getElementById('qp-title').value = '';
+      document.getElementById('qp-author').value = '';
+      updateQuickPastePreview();
+
+      switchMainTab('workshop');
+      renderShelf();
+
+      const totalChunks = draft.chapters.reduce((s, c) => s + c.chunks.length, 0);
+      const langTag = resolveDraftLang(draft) === 'jp' ? '日文提示詞' : '英文／通用提示詞';
+      showToast(`已自動切分《${draft.title}》：共 ${draft.chapters.length} 章、${totalChunks} 塊（自動套用${langTag}）`);
+
+      const chBox = document.getElementById('ws-chapters-container');
+      if (chBox) {
+        setTimeout(() => chBox.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+      }
+    }
+
     function renderWorkshop() {
       const sel = document.getElementById('ws-draft-select');
       const delBtn = document.getElementById('btn-ws-delete-draft');
       const emptyDz = document.getElementById('ws-empty-dropzone');
+      const qpCard = document.getElementById('ws-quick-paste-card');
+      const qpCollapseBtn = document.getElementById('btn-qp-collapse');
       const wsArea = document.getElementById('ws-workspace');
 
+      syncQuickPasteControls();
       document.getElementById('draft-count').textContent = drafts.length ? `(${drafts.length})` : '';
 
       if (drafts.length === 0) {
         sel.innerHTML = '<option value="">尚無翻譯專案</option>';
         delBtn.style.display = 'none';
+        qpCard.style.display = 'block';
+        qpCollapseBtn.style.display = 'none';
         emptyDz.style.display = 'block';
         wsArea.style.display = 'none';
         return;
@@ -2446,19 +2864,26 @@
         }).join('');
 
       delBtn.style.display = 'inline-flex';
+      qpCard.style.display = wsQuickPasteOpen ? 'block' : 'none';
+      qpCollapseBtn.style.display = 'inline-flex';
       emptyDz.style.display = 'none';
       wsArea.style.display = 'block';
 
       const draft = getActiveDraft();
       const st = getDraftStats(draft);
       const isApi = wsPrefs.mode === 'api';
+      const activeLang = resolveDraftLang(draft);
+      const editPromptTab = wsPromptEditTab || activeLang;
 
       wsArea.innerHTML = `
         <!-- Card 1: Overview & Metadata -->
         <div class="ws-card">
           <div class="ws-card-head">
             <div>
-              <h3 class="ws-card-title">${escapeHtml(draft.title)}</h3>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <h3 class="ws-card-title">${escapeHtml(draft.title)}</h3>
+                <span class="lang-pill ${activeLang === 'jp' ? 'jp' : ''}">${activeLang === 'jp' ? '日文提示詞' : '英文／通用提示詞'}${draft.langMode && draft.langMode !== 'auto' ? '（手動）' : '（自動偵測）'}</span>
+              </div>
               <div style="font-size:12.5px; color:var(--text-muted); margin-top:4px;">
                 共 ${draft.chapters.length} 章 · ${st.total} 個區塊 · 原文約 ${(draft.word_count || 0).toLocaleString()} 字 · 已完成 <strong style="color:var(--ok);">${st.done} / ${st.total}</strong>（${st.pct}%）
               </div>
@@ -2533,18 +2958,42 @@
           </div>
 
           <details class="ws-details">
-            <summary>文風提示詞與本作專屬名詞表（兩種模式共用）</summary>
+            <summary>文風提示詞（英／日雙獨立自動切換）、振假名設定與本作名詞表</summary>
             <div class="ws-details-body">
-              <div class="field">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
-                  <label style="margin:0;">文風提示詞（System Prompt，自動記住於本機）</label>
-                  <button class="btn btn-sm" id="btn-ws-reset-prompt">還原預設</button>
+              <div class="ws-grid-2" style="margin-bottom:10px;">
+                <div class="field" style="margin-bottom:0;">
+                  <label>本作套用提示詞規則</label>
+                  <select id="ws-draft-lang-mode">
+                    <option value="auto" ${(!draft.langMode || draft.langMode === 'auto') ? 'selected' : ''}>自動偵測原文語系（目前判為：${detectDraftLanguage(draft) === 'jp' ? '日文' : '英文／其他'}）</option>
+                    <option value="en" ${draft.langMode === 'en' ? 'selected' : ''}>強制使用「英文／通用提示詞」</option>
+                    <option value="jp" ${draft.langMode === 'jp' ? 'selected' : ''}>強制使用「日文同人提示詞」</option>
+                  </select>
                 </div>
-                <textarea class="ws-textarea sans" id="ws-prompt" style="min-height:110px;">${escapeHtml(wsPrefs.prompt)}</textarea>
+                <div class="field" style="margin-bottom:0;">
+                  <label>日文振假名（Ruby）預設處理（匯入／貼上時套用）</label>
+                  <select id="ws-ruby-mode">
+                    <option value="parens" ${(wsPrefs.rubyMode || 'parens') === 'parens' ? 'selected' : ''}>括號保留全部：本気（マジ）</option>
+                    <option value="katakana_only" ${wsPrefs.rubyMode === 'katakana_only' ? 'selected' : ''}>僅保留片假名／英數特殊讀音</option>
+                    <option value="strip" ${wsPrefs.rubyMode === 'strip' ? 'selected' : ''}>純留漢字，完全移除振假名</option>
+                  </select>
+                </div>
               </div>
+
+              <div class="field">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+                  <div class="prompt-tabs" style="margin-bottom:0;">
+                    <button type="button" class="prompt-tab-btn ${editPromptTab === 'en' ? 'active' : ''}" data-prompt-tab="en">英文／通用提示詞${activeLang === 'en' ? ' ✓本作使用' : ''}</button>
+                    <button type="button" class="prompt-tab-btn ${editPromptTab === 'jp' ? 'active' : ''}" data-prompt-tab="jp">日文同人提示詞${activeLang === 'jp' ? ' ✓本作使用' : ''}</button>
+                  </div>
+                  <button type="button" class="btn btn-sm" id="btn-ws-reset-prompt">還原此語系預設</button>
+                </div>
+                <textarea class="ws-textarea sans" id="ws-prompt" data-editing-lang="${editPromptTab}" style="min-height:130px;">${escapeHtml(editPromptTab === 'jp' ? (wsPrefs.promptJp || DEFAULT_PROMPT_JP) : (wsPrefs.prompt || DEFAULT_PROMPT))}</textarea>
+                <div class="hint-text">英文與日文提示詞各自獨立儲存於本機、互不覆蓋；翻譯與複製原文時會自動依本作語系套用對應那一份。</div>
+              </div>
+
               <div class="field" style="margin-bottom:0;">
-                <label>本作專屬名詞表／角色稱謂備註（只套用於這部作品）</label>
-                <textarea class="ws-textarea sans" id="ws-glossary" style="min-height:74px;" placeholder="例如：&#10;Anya -> Anya（不翻）&#10;語氣保持俐落克制，直呼其名">${escapeHtml(draft.glossary || '')}</textarea>
+                <label>本作專屬名詞表／角色稱謂與人稱口吻（只套用於這部作品）</label>
+                <textarea class="ws-textarea sans" id="ws-glossary" style="min-height:80px;" placeholder="例如：&#10;角色A（第一人稱「俺」，說話爽朗直接）&#10;〇〇先輩 -> 〇〇學姊&#10;Anya -> Anya（保留英文）">${escapeHtml(draft.glossary || '')}</textarea>
               </div>
             </div>
           </details>
@@ -2611,23 +3060,26 @@
           `}
         </div>
 
-        <!-- Card 3: Chapter Filter & Chunk Workspace -->
-        ${draft.chapters.length > 1 ? `
-          <div class="ws-chapter-nav">
-            <span style="font-size:13px; color:var(--text-muted);">檢視章節：</span>
-            <select class="ws-select" id="ws-ch-filter" style="max-width:340px;">
-              <option value="all" ${wsChapterFilter === 'all' ? 'selected' : ''}>顯示全部章節（共 ${draft.chapters.length} 章）</option>
-              ${draft.chapters.map((ch, i) => {
-                const cDone = ch.chunks.filter(c => c.status === 'done' || (c.translated && c.translated.trim())).length;
-                return `<option value="${i}" ${wsChapterFilter === String(i) ? 'selected' : ''}>第 ${i + 1} 章${ch.title ? '：' + escapeHtml(ch.title) : ''}（${cDone}/${ch.chunks.length}）</option>`;
-              }).join('')}
-            </select>
-            ${wsChapterFilter !== 'all' ? `
-              <button class="btn btn-sm" id="btn-ws-prev-ch" ${Number(wsChapterFilter) <= 0 ? 'disabled' : ''}>‹ 上一章</button>
-              <button class="btn btn-sm" id="btn-ws-next-ch" ${Number(wsChapterFilter) >= draft.chapters.length - 1 ? 'disabled' : ''}>下一章 ›</button>
-            ` : ''}
+        <!-- Card 3: Chapter Filter & Append Chapter -->
+        <div class="ws-chapter-nav" style="justify-content:space-between;">
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; flex:1;">
+            ${draft.chapters.length > 1 ? `
+              <span style="font-size:13px; color:var(--text-muted);">檢視章節：</span>
+              <select class="ws-select" id="ws-ch-filter" style="max-width:320px;">
+                <option value="all" ${wsChapterFilter === 'all' ? 'selected' : ''}>顯示全部章節（共 ${draft.chapters.length} 章）</option>
+                ${draft.chapters.map((ch, i) => {
+                  const cDone = ch.chunks.filter(c => c.status === 'done' || (c.translated && c.translated.trim())).length;
+                  return `<option value="${i}" ${wsChapterFilter === String(i) ? 'selected' : ''}>第 ${i + 1} 章${ch.title ? '：' + escapeHtml(ch.title) : ''}（${cDone}/${ch.chunks.length}）</option>`;
+                }).join('')}
+              </select>
+              ${wsChapterFilter !== 'all' ? `
+                <button class="btn btn-sm" id="btn-ws-prev-ch" ${Number(wsChapterFilter) <= 0 ? 'disabled' : ''}>‹ 上一章</button>
+                <button class="btn btn-sm" id="btn-ws-next-ch" ${Number(wsChapterFilter) >= draft.chapters.length - 1 ? 'disabled' : ''}>下一章 ›</button>
+              ` : ''}
+            ` : `<span style="font-size:13px; color:var(--text-muted);">切分結果（共 1 章 · ${st.total} 個區塊）</span>`}
           </div>
-        ` : ''}
+          <button class="btn btn-sm" id="btn-ws-append-ch">＋ 貼上追加下一章</button>
+        </div>
 
         <div id="ws-chapters-container"></div>
       `;
@@ -2823,7 +3275,8 @@
           updateChunkVisual(chIdx, ckIdx, ck);
           await idbPut('drafts', draft);
         }
-        showToast(`已複製 ${draft.chapters.length > 1 ? `第 ${chIdx + 1} 章 ` : ''}區塊 ${ckIdx + 1}/${ch.chunks.length}${wsPrefs.includePromptOnCopy ? '（含提示詞）' : ''}`);
+        const langLabel = resolveDraftLang(draft) === 'jp' ? '含日文提示詞' : '含英文提示詞';
+        showToast(`已複製 ${draft.chapters.length > 1 ? `第 ${chIdx + 1} 章 ` : ''}區塊 ${ckIdx + 1}/${ch.chunks.length}${wsPrefs.includePromptOnCopy ? `（${langLabel}）` : ''}`);
       } else {
         showToast('瀏覽器阻擋剪貼簿，請點「檢視原文」手動複製');
       }
@@ -2900,16 +3353,59 @@
         };
       });
 
-      // Prompt & glossary
+      // Language mode, Ruby mode, Dual Prompts & Glossary
+      const langSel = document.getElementById('ws-draft-lang-mode');
+      if (langSel) {
+        langSel.onchange = async () => {
+          draft.langMode = langSel.value;
+          wsPromptEditTab = resolveDraftLang(draft);
+          draft.updatedAt = Date.now();
+          await idbPut('drafts', draft);
+          renderWorkshop();
+          showToast(`本作已切換為：${resolveDraftLang(draft) === 'jp' ? '日文同人提示詞' : '英文／通用提示詞'}`);
+        };
+      }
+
+      const rubySel = document.getElementById('ws-ruby-mode');
+      if (rubySel) {
+        rubySel.onchange = () => {
+          wsPrefs.rubyMode = rubySel.value;
+          saveWsPrefs();
+          showToast('已更新日文振假名預設處理方式');
+        };
+      }
+
+      document.querySelectorAll('[data-prompt-tab]').forEach(btn => {
+        btn.onclick = () => {
+          wsPromptEditTab = btn.dataset.promptTab;
+          const ta = document.getElementById('ws-prompt');
+          if (ta) {
+            ta.dataset.editingLang = wsPromptEditTab;
+            ta.value = wsPromptEditTab === 'jp' ? (wsPrefs.promptJp || DEFAULT_PROMPT_JP) : (wsPrefs.prompt || DEFAULT_PROMPT);
+          }
+          document.querySelectorAll('[data-prompt-tab]').forEach(b => b.classList.toggle('active', b === btn));
+        };
+      });
+
       document.getElementById('ws-prompt').oninput = (e) => {
-        wsPrefs.prompt = e.target.value;
+        const lang = e.target.dataset.editingLang || resolveDraftLang(draft);
+        if (lang === 'jp') wsPrefs.promptJp = e.target.value;
+        else wsPrefs.prompt = e.target.value;
         saveWsPrefs();
       };
       document.getElementById('btn-ws-reset-prompt').onclick = () => {
-        wsPrefs.prompt = DEFAULT_PROMPT;
+        const ta = document.getElementById('ws-prompt');
+        const lang = (ta && ta.dataset.editingLang) || resolveDraftLang(draft);
+        if (lang === 'jp') {
+          wsPrefs.promptJp = DEFAULT_PROMPT_JP;
+          ta.value = DEFAULT_PROMPT_JP;
+          showToast('已還原日文同人預設提示詞');
+        } else {
+          wsPrefs.prompt = DEFAULT_PROMPT;
+          ta.value = DEFAULT_PROMPT;
+          showToast('已還原英文／通用預設提示詞');
+        }
         saveWsPrefs();
-        document.getElementById('ws-prompt').value = DEFAULT_PROMPT;
-        showToast('已還原預設翻譯提示詞');
       };
       document.getElementById('ws-glossary').oninput = (e) => {
         draft.glossary = e.target.value;
@@ -3003,6 +3499,8 @@
       if (prevBtn) prevBtn.onclick = () => { wsChapterFilter = String(Math.max(0, Number(wsChapterFilter) - 1)); renderWorkshop(); };
       const nextBtn = document.getElementById('btn-ws-next-ch');
       if (nextBtn) nextBtn.onclick = () => { wsChapterFilter = String(Math.min(draft.chapters.length - 1, Number(wsChapterFilter) + 1)); renderWorkshop(); };
+      const appendChBtn = document.getElementById('btn-ws-append-ch');
+      if (appendChBtn) appendChBtn.onclick = () => openAppendModal(draft);
     }
 
     function ensureApiKeyReady() {
@@ -3269,18 +3767,25 @@
     async function handleAo3HtmlFile(file) {
       if (!file) return;
       const text = await file.text();
-      const draft = parseAo3HtmlString(file.name, text);
+      const isHtml = /\.(html|htm)$/i.test(file.name);
+      const rubyMode = wsPrefs.rubyMode || 'parens';
+      const draft = isHtml
+        ? parseAo3HtmlString(file.name, text, rubyMode)
+        : parseTextNovelFile(file.name, text, rubyMode);
       if (!draft.chapters || draft.chapters.length === 0) {
-        showToast('找不到章節內容，請確認是從 AO3 Download -> HTML 下載的檔案');
+        showToast(isHtml ? '找不到章節內容，請確認是從 AO3 Download -> HTML 下載的檔案' : '檔案內容為空，無法建立專案');
         return;
       }
       await idbPut('drafts', draft);
       drafts = await idbAll('drafts');
       activeDraftId = draft.id;
+      wsPromptEditTab = null;
+      wsQuickPasteOpen = false;
       wsChapterFilter = draft.chapters.length > 5 ? '0' : 'all';
       switchMainTab('workshop');
       renderShelf();
-      showToast(`已匯入《${draft.original_title}》（共 ${draft.chapters.length} 章）`);
+      const langTag = resolveDraftLang(draft) === 'jp' ? '日文' : '英文';
+      showToast(`已匯入《${draft.original_title}》（共 ${draft.chapters.length} 章 · 自動判為${langTag}）`);
     }
 
     /* ========= 10. Import & Full Backup ========= */
@@ -3513,7 +4018,7 @@
     wsTabEl.addEventListener('drop', (e) => {
       if (e.target.closest('#ws-empty-dropzone')) return;
       e.preventDefault();
-      if (e.dataTransfer.files.length && /\.(html|htm)$/i.test(e.dataTransfer.files[0].name)) {
+      if (e.dataTransfer.files.length && /\.(html|htm|txt|md)$/i.test(e.dataTransfer.files[0].name)) {
         handleAo3HtmlFile(e.dataTransfer.files[0]);
       }
     });
@@ -3521,6 +4026,7 @@
     document.getElementById('ws-draft-select').onchange = (e) => {
       if (apiRunning) { showToast('請先停止目前的自動翻譯再切換專案'); e.target.value = activeDraftId; return; }
       activeDraftId = e.target.value;
+      wsPromptEditTab = null;
       const dr = getActiveDraft();
       wsChapterFilter = (dr && dr.chapters.length > 5) ? '0' : 'all';
       renderWorkshop();
@@ -3539,35 +4045,88 @@
       showToast('已刪除翻譯專案');
     };
 
-    // Paste Raw Text modal
-    const openPasteModal = () => {
+    // Inline Quick Paste Full Text wiring
+    const qpTa = document.getElementById('ws-quick-paste-text');
+    let qpWasEmptyOnPaste = false;
+    qpTa.addEventListener('paste', () => {
+      qpWasEmptyOnPaste = qpTa.value.trim().length === 0;
+      setTimeout(() => {
+        updateQuickPastePreview();
+        if (wsPrefs.autoSplitOnPaste !== false && qpWasEmptyOnPaste && qpTa.value.trim().length >= 10) {
+          executeQuickPasteSplit();
+        }
+      }, 80);
+    });
+    qpTa.addEventListener('input', updateQuickPastePreview);
+    ['qp-ruby-mode', 'qp-max-en', 'qp-max-cjk'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', updateQuickPastePreview);
+    });
+    document.getElementById('ws-qp-auto-split').onchange = (e) => {
+      wsPrefs.autoSplitOnPaste = e.target.checked;
+      saveWsPrefs();
+    };
+    document.getElementById('btn-ws-qp-split').onclick = executeQuickPasteSplit;
+    document.getElementById('btn-ws-qp-clear').onclick = () => {
+      qpTa.value = '';
+      updateQuickPastePreview();
+      qpTa.focus();
+    };
+    document.getElementById('btn-qp-collapse').onclick = () => {
+      wsQuickPasteOpen = false;
+      renderWorkshop();
+    };
+    document.getElementById('btn-ws-paste-raw').onclick = () => {
+      if (drafts.length > 0) {
+        wsQuickPasteOpen = !wsQuickPasteOpen;
+        renderWorkshop();
+      }
+      if (drafts.length === 0 || wsQuickPasteOpen) {
+        const card = document.getElementById('ws-quick-paste-card');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setTimeout(() => qpTa.focus(), 120);
+      }
+    };
+
+    // Append Chapter Modal (for multi-page Pixiv / serialized works)
+    const openAppendModal = (draft) => {
+      if (!draft) return;
+      document.getElementById('append-modal-title').textContent = `追加新章節到《${draft.title}》`;
       document.getElementById('raw-title').value = '';
-      document.getElementById('raw-author').value = '';
       document.getElementById('raw-text').value = '';
+      document.getElementById('raw-ruby-mode').value = wsPrefs.rubyMode || 'parens';
       document.getElementById('paste-raw-overlay').classList.add('open');
+      setTimeout(() => document.getElementById('raw-text').focus(), 80);
     };
     const closePasteModal = () => document.getElementById('paste-raw-overlay').classList.remove('open');
-    document.getElementById('btn-ws-paste-raw').onclick = openPasteModal;
-    document.getElementById('btn-dz-paste').onclick = openPasteModal;
     document.getElementById('btn-close-paste-raw').onclick = closePasteModal;
     document.getElementById('btn-cancel-paste-raw').onclick = closePasteModal;
     document.getElementById('btn-create-paste-raw').onclick = async () => {
+      const draft = getActiveDraft();
+      if (!draft) return;
       const rawText = document.getElementById('raw-text').value.trim();
-      if (!rawText) { showToast('請先貼上原文內容'); return; }
-      const draft = createDraftFromRawText(
-        document.getElementById('raw-title').value,
-        document.getElementById('raw-author').value,
-        document.getElementById('raw-rating').value,
-        rawText
-      );
+      if (!rawText) { showToast('請先貼上章節原文'); return; }
+      const chosenRuby = document.getElementById('raw-ruby-mode').value || 'parens';
+      wsPrefs.rubyMode = chosenRuby;
+      saveWsPrefs();
+
+      const customChTitle = document.getElementById('raw-title').value.trim();
+      const parsed = createDraftFromRawText(customChTitle || `第 ${draft.chapters.length + 1} 章`, draft.author, draft.rating, rawText, chosenRuby);
+      if (!parsed.chapters || parsed.chapters.length === 0) {
+        showToast('無法解析章節內容');
+        return;
+      }
+      const startIdx = draft.chapters.length;
+      draft.chapters.push(...parsed.chapters);
+      draft.word_count = (Number(draft.word_count) || 0) + (Number(parsed.word_count) || 0);
+      draft.updatedAt = Date.now();
       await idbPut('drafts', draft);
       drafts = await idbAll('drafts');
-      activeDraftId = draft.id;
-      wsChapterFilter = draft.chapters.length > 5 ? '0' : 'all';
+      wsChapterFilter = String(startIdx);
       closePasteModal();
-      switchMainTab('workshop');
+      renderWorkshop();
       renderShelf();
-      showToast(`已建立專案《${draft.title}》`);
+      showToast(`已追加 ${parsed.chapters.length} 章至《${draft.title}》並自動切塊`);
     };
 
     // Reader controls
