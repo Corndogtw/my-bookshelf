@@ -1,0 +1,18 @@
+{
+  "name": "譯本書架",
+  "short_name": "譯本書架",
+  "description": "個人離線 AO3 譯本閱讀器與內建翻譯工坊",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#121316",
+  "theme_color": "#121316",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

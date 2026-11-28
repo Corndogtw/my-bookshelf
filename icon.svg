@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="108" fill="#121316"/>
+  <rect x="116" y="76" width="280" height="360" rx="16" fill="#1d4652"/>
+  <rect x="116" y="76" width="26" height="360" rx="8" fill="#13313a"/>
+  <rect x="156" y="100" width="216" height="312" rx="6" fill="none" stroke="rgba(236,233,226,0.28)" stroke-width="4"/>
+  <text x="318" y="156" fill="#ece9e2" font-family="serif" font-size="56" font-weight="700" writing-mode="tb" glyph-orientation-vertical="0">譯本</text>
+  <rect x="292" y="346" width="56" height="44" rx="4" fill="none" stroke="rgba(236,233,226,0.55)" stroke-width="3"/>
+  <text x="320" y="375" text-anchor="middle" fill="#ece9e2" font-family="serif" font-size="22">書架</text>
+</svg>
