@@ -832,6 +832,443 @@
     }
     .reader-progress-text { font-size: 12px; color: var(--r-muted); text-align: center; flex: 1; }
 
+    /* ===== Shelf Categories, Dual Views & Batch Organize (v6) ===== */
+    .shelf-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .cat-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .cat-pills-scroll {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      overflow-x: auto;
+      padding: 2px 0 4px;
+      flex: 1;
+      min-width: 0;
+      scrollbar-width: none;
+    }
+    .cat-pills-scroll::-webkit-scrollbar { display: none; }
+
+    .cat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .cat-pill:hover { background: var(--surface-hover); color: var(--text); }
+    .cat-pill.active {
+      background: var(--primary);
+      border-color: var(--primary-border);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .cat-pill-manage {
+      border-style: dashed;
+      color: var(--accent);
+    }
+    .cat-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+    .cat-pill-cnt {
+      font-size: 11.5px;
+      opacity: 0.72;
+    }
+
+    .shelf-controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .shelf-breadcrumb {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      min-width: 0;
+    }
+    .shelf-breadcrumb strong {
+      color: var(--text);
+      font-family: var(--font-serif);
+      font-size: 15px;
+    }
+    .shelf-right-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+      flex-wrap: wrap;
+    }
+    .view-toggle {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .view-toggle-btn {
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+    .view-toggle-btn.active {
+      background: var(--surface-hover);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Batch Organize Bar */
+    .batch-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 11px 14px;
+      border-radius: 11px;
+      background: rgba(42, 67, 80, 0.28);
+      border: 1px solid var(--primary-border);
+      margin-bottom: 18px;
+    }
+    .batch-bar-left, .batch-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .batch-select {
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    /* Shelf Sections (Mode A) */
+    .shelf-section {
+      margin-bottom: 28px;
+    }
+    .shelf-section:last-child { margin-bottom: 8px; }
+    .shelf-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 2px 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+    }
+    .shelf-section-head:hover .shelf-section-title { color: var(--accent); }
+    .shelf-section-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .shelf-section-title {
+      font-family: var(--font-serif);
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 0.03em;
+      transition: color 0.15s;
+    }
+    .shelf-section-count {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+    .shelf-section-toggle {
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .shelf-plank {
+      height: 5px;
+      margin-top: 18px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(0,0,0,0.35));
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+
+    /* Stacked Book Folders (Mode B) */
+    .folder-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 600px) {
+      .folder-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    }
+    .folder-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 14px 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .folder-card:hover {
+      transform: translateY(-2px);
+      background: var(--surface-hover);
+      border-color: #3d4352;
+    }
+    .folder-card:active { transform: scale(0.985); }
+    .folder-stack {
+      height: 118px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid rgba(255,255,255,0.04);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .folder-mini-book {
+      position: absolute;
+      width: 62px;
+      height: 88px;
+      border-radius: 4px 7px 7px 4px;
+      padding: 6px 6px 6px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 7px 0 0 rgba(0,0,0,0.24), 0 6px 14px rgba(0,0,0,0.45);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .folder-mini-book::after {
+      content: "";
+      position: absolute;
+      inset: 5px 5px 5px 10px;
+      border: 1px solid rgba(242,239,232,0.22);
+      border-radius: 2px;
+      pointer-events: none;
+    }
+    .folder-mini-title {
+      writing-mode: vertical-rl;
+      font-family: var(--font-serif);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: rgba(248,245,239,0.92);
+      max-height: 68px;
+      overflow: hidden;
+      line-height: 1.15;
+    }
+    .folder-stack-empty {
+      font-size: 12.5px;
+      color: var(--text-dim);
+      letter-spacing: 0.04em;
+    }
+    .folder-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .folder-name-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .folder-name {
+      font-family: var(--font-serif);
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .folder-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Batch Select Overlay on Book Cover */
+    .book-item.selectable .book-cover { opacity: 0.84; }
+    .book-item.selected .book-cover {
+      opacity: 1;
+      outline: 2.5px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .book-select-badge {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(18, 19, 22, 0.78);
+      border: 1.5px solid rgba(255,255,255,0.55);
+      color: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .book-item.selected .book-select-badge {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #121316;
+    }
+    .book-cat-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 1px 7px;
+      border-radius: 999px;
+      max-width: 100%;
+    }
+    .book-cat-tag span:last-child {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Category Manager Modal */
+    .cat-manage-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .cat-manage-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .cat-manage-name {
+      flex: 1;
+      min-width: 0;
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cat-color-row {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .cat-color-swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+    .cat-color-swatch.active {
+      border-color: #fff;
+      transform: scale(1.1);
+    }
+    .suggest-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .suggest-chip {
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .suggest-chip:hover { background: var(--surface-hover); border-color: var(--accent); }
+
+    /* Single-Chapter Clean End Block */
+    .chapter-end-oneshot {
+      margin-top: 48px;
+      padding-top: 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+    .oneshot-fin {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: var(--r-muted);
+      font-family: var(--font-serif);
+      font-size: 13px;
+      letter-spacing: 0.28em;
+    }
+    .oneshot-fin::before, .oneshot-fin::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--r-border);
+    }
+    .oneshot-back-btn {
+      flex: none;
+      min-width: 170px;
+      padding: 11px 24px;
+    }
+
+
     /* ===== Modals & Drawers ===== */
     .overlay {
       position: fixed;
@@ -980,6 +1417,8 @@
     <!-- TAB 1: SHELF -->
     <section id="tab-shelf">
       <div id="continue-slot"></div>
+      <div id="shelf-toolbar-slot"></div>
+      <div id="batch-bar-slot"></div>
       <div id="book-grid-slot"></div>
     </section>
 
@@ -1037,6 +1476,10 @@
               <div class="field">
                 <label>作者（選填）</label>
                 <input type="text" id="qp-author" placeholder="Unknown" />
+              </div>
+              <div class="field">
+                <label>書架分類／CP（選填，上架時自動歸類）</label>
+                <input type="text" id="qp-category" list="cat-datalist" placeholder="例如：Elise × Anya、kemt（留空則未分類）" />
               </div>
               <div class="field">
                 <label>分級印章</label>
@@ -1240,6 +1683,12 @@
     </div>
   </div>
 
+  <!-- ===== CATEGORY MANAGER MODAL ===== -->
+  <div class="overlay" id="cat-modal-overlay">
+    <div class="modal" id="cat-modal-content"></div>
+  </div>
+  <datalist id="cat-datalist"></datalist>
+
   <div id="toast"></div>
   <script>
     /* ========= 1. Constants & Utilities ========= */
@@ -1255,6 +1704,16 @@
     ];
 
     const RATING_OPTIONS = ['限制', '輔導', '保護', '普遍', '未分'];
+    const CAT_COLORS = [
+      { id: 'gold',  name: '暖金', hex: '#d8c8a8' },
+      { id: 'blue',  name: '霧藍', hex: '#7ca9d6' },
+      { id: 'green', name: '青苔', hex: '#7bc497' },
+      { id: 'rose',  name: '煙粉', hex: '#d9879b' },
+      { id: 'lilac', name: '薰紫', hex: '#b695d8' },
+      { id: 'amber', name: '琥珀', hex: '#e0a54d' },
+      { id: 'teal',  name: '青瓷', hex: '#6ec4bd' },
+      { id: 'terra', name: '陶紅', hex: '#d68872' }
+    ];
 
     const RATING_MAP = {
       'explicit': '限制',
@@ -1478,6 +1937,66 @@
 
     const defaultSettings = { theme: 'dark', size: 18, lh: 1.9, font: 'serif', width: '720px' };
     let readerSettings = Object.assign({}, defaultSettings, JSON.parse(localStorage.getItem('ao3_reader_settings') || '{}'));
+    const defaultShelfPrefs = {
+      categories: [], // [{ name: string, color: string }]
+      viewMode: 'shelf', // 'shelf' | 'folder'
+      activeCategory: '__all__', // '__all__' | '__uncat__' | categoryName
+      collapsed: {}
+    };
+    let shelfPrefs = Object.assign({}, defaultShelfPrefs, JSON.parse(localStorage.getItem('ao3_shelf_prefs') || '{}'));
+    if (!Array.isArray(shelfPrefs.categories)) shelfPrefs.categories = [];
+    if (!shelfPrefs.collapsed || typeof shelfPrefs.collapsed !== 'object') shelfPrefs.collapsed = {};
+    if (shelfPrefs.viewMode !== 'shelf' && shelfPrefs.viewMode !== 'folder') shelfPrefs.viewMode = 'shelf';
+
+    let shelfBatchMode = false;
+    let shelfSelectedIds = new Set();
+
+    function saveShelfPrefs() {
+      localStorage.setItem('ao3_shelf_prefs', JSON.stringify(shelfPrefs));
+    }
+
+    function getCategoryColor(name) {
+      if (!name) return '#666c78';
+      const found = shelfPrefs.categories.find(c => c.name === name);
+      if (found && found.color) return found.color;
+      return CAT_COLORS[hashString(name) % CAT_COLORS.length].hex;
+    }
+
+    function ensureCategoryExists(name, preferredColor = null) {
+      const clean = String(name || '').trim();
+      if (!clean) return '';
+      if (!shelfPrefs.categories.some(c => c.name === clean)) {
+        const color = preferredColor || CAT_COLORS[shelfPrefs.categories.length % CAT_COLORS.length].hex;
+        shelfPrefs.categories.push({ name: clean, color });
+        saveShelfPrefs();
+      }
+      return clean;
+    }
+
+    function syncCategoriesFromBooks() {
+      let changed = false;
+      for (const b of books) {
+        const cat = String(b.category || '').trim();
+        if (cat && !shelfPrefs.categories.some(c => c.name === cat)) {
+          shelfPrefs.categories.push({
+            name: cat,
+            color: CAT_COLORS[shelfPrefs.categories.length % CAT_COLORS.length].hex
+          });
+          changed = true;
+        }
+      }
+      if (changed) saveShelfPrefs();
+      updateCategoryDatalist();
+    }
+
+    function updateCategoryDatalist() {
+      const dl = document.getElementById('cat-datalist');
+      if (!dl) return;
+      dl.innerHTML = shelfPrefs.categories
+        .map(c => `<option value="${escapeHtml(c.name)}"></option>`)
+        .join('');
+    }
+
 
     let wsPromptEditTab = null; // null = follow active draft language, or 'en' | 'jp'
     let wsQuickPasteOpen = false; // toggled open when drafts exist; always open when no drafts
@@ -1551,7 +2070,246 @@
     }
 
     /* ========= 4. Shelf & Bookmarks Rendering ========= */
+    function buildBookCardElement(book, showCatBadge = false) {
+      const chCount = book.chapters ? book.chapters.length : 0;
+      const pct = chCount > 0 && book.lastReadAt
+        ? Math.min(100, Math.round((((book.lastChapterIndex || 0) + (book.lastScrollRatio || 0)) / chCount) * 100))
+        : 0;
+      const color = book.cover_color || hashColor(book.title);
+      const rating = (book.rating || '未分').slice(0, 2);
+      const isSelected = shelfBatchMode && shelfSelectedIds.has(book.id);
+      const catName = String(book.category || '').trim();
+
+      const item = document.createElement('div');
+      item.className = 'book-item' + (shelfBatchMode ? ' selectable' : '') + (isSelected ? ' selected' : '');
+      item.innerHTML = `
+        <div class="book-cover" style="background:${escapeHtml(color)}">
+          ${shelfBatchMode ? `<div class="book-select-badge">✓</div>` : ''}
+          <div class="cover-frame">
+            <div class="cover-upper">
+              <div class="cover-chapters">${escapeHtml(chapterCountLabel(chCount))}</div>
+              <div class="cover-title-v">${escapeHtml(book.title)}</div>
+            </div>
+            <div class="cover-lower">
+              <div class="cover-author">${escapeHtml(book.author || 'Unknown')}</div>
+              <div class="cover-stamp">${escapeHtml(rating)}</div>
+            </div>
+          </div>
+          ${pct > 0 ? `<div class="cover-progress"><div class="cover-progress-fill" style="width:${pct}%"></div></div>` : ''}
+        </div>
+        <div class="book-meta-below">
+          <div class="book-meta-text">
+            <div class="book-zh-title">${escapeHtml(book.title)}</div>
+            <div class="book-en-title">${escapeHtml(book.original_title || '')}</div>
+            ${showCatBadge && catName ? `<div class="book-cat-tag"><span class="cat-dot" style="background:${escapeHtml(getCategoryColor(catName))}"></span><span>${escapeHtml(catName)}</span></div>` : ''}
+          </div>
+          ${shelfBatchMode ? '' : `<button class="book-more-btn" title="管理作品">⋯</button>`}
+        </div>
+      `;
+
+      const clickHandler = () => {
+        if (shelfBatchMode) {
+          if (shelfSelectedIds.has(book.id)) shelfSelectedIds.delete(book.id);
+          else shelfSelectedIds.add(book.id);
+          renderShelf();
+          return;
+        }
+        openBook(book.id, book.lastChapterIndex || 0, book.lastScrollRatio || 0);
+      };
+      item.querySelector('.book-cover').onclick = clickHandler;
+      item.querySelector('.book-meta-text').onclick = clickHandler;
+      const moreBtn = item.querySelector('.book-more-btn');
+      if (moreBtn) {
+        moreBtn.onclick = (e) => {
+          e.stopPropagation();
+          openBookManageModal(book);
+        };
+      }
+      return item;
+    }
+
+    function openCategoryManagerModal() {
+      const overlay = document.getElementById('cat-modal-overlay');
+      const box = document.getElementById('cat-modal-content');
+      let newColor = CAT_COLORS[shelfPrefs.categories.length % CAT_COLORS.length].hex;
+
+      function draw() {
+        const countByCat = {};
+        for (const b of books) {
+          const c = String(b.category || '').trim();
+          if (c) countByCat[c] = (countByCat[c] || 0) + 1;
+        }
+        box.innerHTML = `
+          <div class="modal-header">
+            <h3 class="modal-title">管理書架分類（CP / 資料夾）</h3>
+            <button class="icon-btn" id="cm-close">✕</button>
+          </div>
+          <div class="field">
+            <label>新增分類名稱</label>
+            <div class="input-row">
+              <input type="text" id="cm-new-name" placeholder="例如：Elise × Anya、kemt、短篇精選" />
+              <button class="btn btn-primary btn-sm" id="cm-add-btn">＋ 新增</button>
+            </div>
+            <div class="cat-color-row" id="cm-new-colors">
+              ${CAT_COLORS.map(c => `<button type="button" class="cat-color-swatch ${c.hex === newColor ? 'active' : ''}" data-hex="${c.hex}" style="background:${c.hex}" title="${c.name}"></button>`).join('')}
+            </div>
+          </div>
+
+          <div class="field" style="margin-bottom:4px;">
+            <label>目前分類（刪除分類不會刪除作品，書籍會自動移回「未分類」）</label>
+            <div class="cat-manage-list">
+              ${shelfPrefs.categories.length === 0
+                ? `<div style="font-size:13px; color:var(--text-muted); padding:14px; text-align:center; background:var(--bg); border-radius:8px; border:1px dashed var(--border);">尚未建立任何分類，上方輸入 CP 名稱即可新增。</div>`
+                : shelfPrefs.categories.map((c, idx) => `
+                  <div class="cat-manage-row" data-idx="${idx}">
+                    <button type="button" class="cat-color-swatch cm-cycle-color" data-idx="${idx}" style="background:${escapeHtml(c.color)}; width:18px; height:18px; flex-shrink:0;" title="點擊切換色點顏色"></button>
+                    <span class="cat-manage-name">${escapeHtml(c.name)}</span>
+                    <span class="cat-pill-cnt">${countByCat[c.name] || 0} 本</span>
+                    <button class="btn btn-sm cm-up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''} title="上移">↑</button>
+                    <button class="btn btn-sm cm-down" data-idx="${idx}" ${idx === shelfPrefs.categories.length - 1 ? 'disabled' : ''} title="下移">↓</button>
+                    <button class="btn btn-sm cm-rename" data-idx="${idx}">改名</button>
+                    <button class="btn btn-sm btn-danger cm-del" data-idx="${idx}">刪除</button>
+                  </div>
+                `).join('')
+              }
+            </div>
+          </div>
+          <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+            <button class="btn btn-primary" id="cm-done">完成</button>
+          </div>
+        `;
+
+        const close = () => {
+          overlay.classList.remove('open');
+          updateCategoryDatalist();
+          renderShelf();
+        };
+        box.querySelector('#cm-close').onclick = close;
+        box.querySelector('#cm-done').onclick = close;
+
+        box.querySelectorAll('#cm-new-colors .cat-color-swatch').forEach(sw => {
+          sw.onclick = () => {
+            newColor = sw.dataset.hex;
+            box.querySelectorAll('#cm-new-colors .cat-color-swatch').forEach(s => s.classList.toggle('active', s === sw));
+          };
+        });
+
+        const addCat = () => {
+          const inp = box.querySelector('#cm-new-name');
+          const name = inp.value.trim();
+          if (!name) { showToast('請輸入分類名稱'); return; }
+          if (shelfPrefs.categories.some(c => c.name === name)) {
+            showToast('此分類已存在');
+            return;
+          }
+          shelfPrefs.categories.push({ name, color: newColor });
+          saveShelfPrefs();
+          newColor = CAT_COLORS[shelfPrefs.categories.length % CAT_COLORS.length].hex;
+          showToast(`已新增分類「${name}」`);
+          draw();
+        };
+        box.querySelector('#cm-add-btn').onclick = addCat;
+        box.querySelector('#cm-new-name').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); addCat(); }
+        });
+
+        box.querySelectorAll('.cm-cycle-color').forEach(btn => {
+          btn.onclick = () => {
+            const idx = Number(btn.dataset.idx);
+            const cat = shelfPrefs.categories[idx];
+            const curI = CAT_COLORS.findIndex(c => c.hex === cat.color);
+            cat.color = CAT_COLORS[(curI + 1) % CAT_COLORS.length].hex;
+            saveShelfPrefs();
+            draw();
+          };
+        });
+
+        box.querySelectorAll('.cm-up').forEach(btn => {
+          btn.onclick = () => {
+            const i = Number(btn.dataset.idx);
+            if (i <= 0) return;
+            [shelfPrefs.categories[i - 1], shelfPrefs.categories[i]] = [shelfPrefs.categories[i], shelfPrefs.categories[i - 1]];
+            saveShelfPrefs();
+            draw();
+          };
+        });
+
+        box.querySelectorAll('.cm-down').forEach(btn => {
+          btn.onclick = () => {
+            const i = Number(btn.dataset.idx);
+            if (i >= shelfPrefs.categories.length - 1) return;
+            [shelfPrefs.categories[i + 1], shelfPrefs.categories[i]] = [shelfPrefs.categories[i], shelfPrefs.categories[i + 1]];
+            saveShelfPrefs();
+            draw();
+          };
+        });
+
+        box.querySelectorAll('.cm-rename').forEach(btn => {
+          btn.onclick = async () => {
+            const i = Number(btn.dataset.idx);
+            const cat = shelfPrefs.categories[i];
+            const next = prompt('輸入新的分類名稱：', cat.name);
+            if (next === null) return;
+            const clean = next.trim();
+            if (!clean || clean === cat.name) return;
+            if (shelfPrefs.categories.some((c, idx) => idx !== i && c.name === clean)) {
+              showToast('已有同名分類');
+              return;
+            }
+            const oldName = cat.name;
+            cat.name = clean;
+            if (shelfPrefs.activeCategory === oldName) shelfPrefs.activeCategory = clean;
+            if (shelfPrefs.collapsed[oldName]) {
+              shelfPrefs.collapsed[clean] = true;
+              delete shelfPrefs.collapsed[oldName];
+            }
+            for (const b of books) {
+              if (b.category === oldName) {
+                b.category = clean;
+                await idbPut('books', b);
+              }
+            }
+            for (const d of drafts) {
+              if (d.category === oldName) {
+                d.category = clean;
+                await idbPut('drafts', d);
+              }
+            }
+            saveShelfPrefs();
+            showToast(`已改名為「${clean}」`);
+            draw();
+          };
+        });
+
+        box.querySelectorAll('.cm-del').forEach(btn => {
+          btn.onclick = async () => {
+            const i = Number(btn.dataset.idx);
+            const cat = shelfPrefs.categories[i];
+            if (!confirm(`確定刪除分類「${cat.name}」嗎？此分類下的作品不會被刪除，將自動移回「未分類」。`)) return;
+            const oldName = cat.name;
+            shelfPrefs.categories.splice(i, 1);
+            if (shelfPrefs.activeCategory === oldName) shelfPrefs.activeCategory = '__all__';
+            delete shelfPrefs.collapsed[oldName];
+            for (const b of books) {
+              if (b.category === oldName) {
+                b.category = '';
+                await idbPut('books', b);
+              }
+            }
+            saveShelfPrefs();
+            showToast(`已刪除分類「${oldName}」`);
+            draw();
+          };
+        });
+      }
+
+      draw();
+      overlay.classList.add('open');
+    }
+
     function renderShelf() {
+      syncCategoriesFromBooks();
+
       const totalBooks = books.length;
       const totalChapters = books.reduce((sum, b) => sum + (b.chapters ? b.chapters.length : 0), 0);
       const totalWords = books.reduce((sum, b) => sum + (Number(b.word_count) || 0), 0);
@@ -1562,8 +2320,12 @@
       document.getElementById('draft-count').textContent = drafts.length ? `(${drafts.length})` : '';
 
       const continueSlot = document.getElementById('continue-slot');
+      const toolbarSlot = document.getElementById('shelf-toolbar-slot');
+      const batchSlot = document.getElementById('batch-bar-slot');
+      const gridSlot = document.getElementById('book-grid-slot');
+
       const recentBooks = books.filter(b => b.lastReadAt).sort((a, b) => b.lastReadAt - a.lastReadAt);
-      if (recentBooks.length > 0) {
+      if (recentBooks.length > 0 && !shelfBatchMode) {
         const rb = recentBooks[0];
         const chIdx = Math.min(rb.lastChapterIndex || 0, Math.max(0, rb.chapters.length - 1));
         const ch = rb.chapters[chIdx] || { title: '' };
@@ -1577,7 +2339,7 @@
               <div class="mini-cover-title">${escapeHtml(rb.title)}</div>
             </div>
             <div class="continue-info">
-              <div class="continue-label">繼續閱讀</div>
+              <div class="continue-label">繼續閱讀${rb.category ? ` · ${escapeHtml(rb.category)}` : ''}</div>
               <div class="continue-title">${escapeHtml(rb.title)}</div>
               <div class="continue-meta">${escapeHtml(chLabel)} · ${formatRelTime(rb.lastReadAt)}</div>
             </div>
@@ -1588,8 +2350,9 @@
         continueSlot.innerHTML = '';
       }
 
-      const gridSlot = document.getElementById('book-grid-slot');
       if (books.length === 0) {
+        toolbarSlot.innerHTML = '';
+        batchSlot.innerHTML = '';
         gridSlot.innerHTML = `
           <div class="empty-state">
             <h3>書架目前是空的</h3>
@@ -1607,55 +2370,340 @@
         return;
       }
 
+      if (shelfPrefs.activeCategory !== '__all__' && shelfPrefs.activeCategory !== '__uncat__' &&
+          !shelfPrefs.categories.some(c => c.name === shelfPrefs.activeCategory)) {
+        shelfPrefs.activeCategory = '__all__';
+        saveShelfPrefs();
+      }
+
       const sorted = [...books].sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
-      const grid = document.createElement('div');
-      grid.className = 'book-grid';
+      const countByCat = {};
+      let uncatCount = 0;
+      for (const b of sorted) {
+        const c = String(b.category || '').trim();
+        if (c) countByCat[c] = (countByCat[c] || 0) + 1;
+        else uncatCount++;
+      }
 
-      for (const book of sorted) {
-        const chCount = book.chapters ? book.chapters.length : 0;
-        const pct = chCount > 0 && book.lastReadAt
-          ? Math.min(100, Math.round((((book.lastChapterIndex || 0) + (book.lastScrollRatio || 0)) / chCount) * 100))
-          : 0;
-        const color = book.cover_color || hashColor(book.title);
-        const rating = (book.rating || '未分').slice(0, 2);
+      const activeCat = shelfPrefs.activeCategory;
+      const inSingleCat = activeCat !== '__all__';
+      const activeCatLabel = activeCat === '__uncat__' ? '未分類' : activeCat;
+      const activeCatColor = activeCat === '__uncat__' ? '#666c78' : getCategoryColor(activeCat);
 
-        const item = document.createElement('div');
-        item.className = 'book-item';
-        item.innerHTML = `
-          <div class="book-cover" style="background:${escapeHtml(color)}">
-            <div class="cover-frame">
-              <div class="cover-upper">
-                <div class="cover-chapters">${escapeHtml(chapterCountLabel(chCount))}</div>
-                <div class="cover-title-v">${escapeHtml(book.title)}</div>
-              </div>
-              <div class="cover-lower">
-                <div class="cover-author">${escapeHtml(book.author || 'Unknown')}</div>
-                <div class="cover-stamp">${escapeHtml(rating)}</div>
-              </div>
+      toolbarSlot.innerHTML = `
+        <div class="shelf-toolbar">
+          <div class="cat-bar-row">
+            <div class="cat-pills-scroll" id="cat-pills-scroll">
+              <button class="cat-pill ${activeCat === '__all__' ? 'active' : ''}" data-cat="__all__">
+                <span>全部</span><span class="cat-pill-cnt">${sorted.length}</span>
+              </button>
+              ${shelfPrefs.categories.map(c => `
+                <button class="cat-pill ${activeCat === c.name ? 'active' : ''}" data-cat="${escapeHtml(c.name)}">
+                  <span class="cat-dot" style="background:${escapeHtml(c.color)}"></span>
+                  <span>${escapeHtml(c.name)}</span>
+                  <span class="cat-pill-cnt">${countByCat[c.name] || 0}</span>
+                </button>
+              `).join('')}
+              ${(shelfPrefs.categories.length > 0 || uncatCount < sorted.length) ? `
+                <button class="cat-pill ${activeCat === '__uncat__' ? 'active' : ''}" data-cat="__uncat__">
+                  <span class="cat-dot" style="background:#666c78"></span>
+                  <span>未分類</span>
+                  <span class="cat-pill-cnt">${uncatCount}</span>
+                </button>
+              ` : ''}
+              <button class="cat-pill cat-pill-manage" id="btn-manage-cats">＋ 管理分類</button>
             </div>
-            ${pct > 0 ? `<div class="cover-progress"><div class="cover-progress-fill" style="width:${pct}%"></div></div>` : ''}
           </div>
-          <div class="book-meta-below">
-            <div class="book-meta-text">
-              <div class="book-zh-title">${escapeHtml(book.title)}</div>
-              <div class="book-en-title">${escapeHtml(book.original_title || '')}</div>
+
+          <div class="shelf-controls-row">
+            ${inSingleCat ? `
+              <div class="shelf-breadcrumb">
+                <button class="btn btn-sm" id="btn-cat-back">← ${shelfPrefs.viewMode === 'folder' ? '所有資料夾' : '全部'}</button>
+                <span style="opacity:0.45;">›</span>
+                <span class="cat-dot" style="background:${escapeHtml(activeCatColor)}"></span>
+                <strong>${escapeHtml(activeCatLabel)}</strong>
+              </div>
+            ` : '<div></div>'}
+            <div class="shelf-right-controls">
+              <div class="view-toggle" title="切換書架檢視模式">
+                <button class="view-toggle-btn ${shelfPrefs.viewMode === 'shelf' ? 'active' : ''}" id="btn-view-shelf">≡ 分層</button>
+                <button class="view-toggle-btn ${shelfPrefs.viewMode === 'folder' ? 'active' : ''}" id="btn-view-folder">▣ 資料夾</button>
+              </div>
+              <button class="btn btn-sm ${shelfBatchMode ? 'btn-primary' : ''}" id="btn-batch-toggle">${shelfBatchMode ? '✕ 結束整理' : '☑ 批次整理'}</button>
             </div>
-            <button class="book-more-btn" title="管理作品">⋯</button>
+          </div>
+        </div>
+      `;
+
+      toolbarSlot.querySelectorAll('.cat-pill[data-cat]').forEach(btn => {
+        btn.onclick = () => {
+          shelfPrefs.activeCategory = btn.dataset.cat;
+          saveShelfPrefs();
+          renderShelf();
+        };
+      });
+      toolbarSlot.querySelector('#btn-manage-cats').onclick = openCategoryManagerModal;
+      const backBtn = toolbarSlot.querySelector('#btn-cat-back');
+      if (backBtn) {
+        backBtn.onclick = () => {
+          shelfPrefs.activeCategory = '__all__';
+          saveShelfPrefs();
+          renderShelf();
+        };
+      }
+      toolbarSlot.querySelector('#btn-view-shelf').onclick = () => {
+        shelfPrefs.viewMode = 'shelf';
+        saveShelfPrefs();
+        renderShelf();
+      };
+      toolbarSlot.querySelector('#btn-view-folder').onclick = () => {
+        shelfPrefs.viewMode = 'folder';
+        shelfPrefs.activeCategory = '__all__';
+        shelfBatchMode = false;
+        shelfSelectedIds.clear();
+        saveShelfPrefs();
+        renderShelf();
+      };
+      toolbarSlot.querySelector('#btn-batch-toggle').onclick = () => {
+        shelfBatchMode = !shelfBatchMode;
+        shelfSelectedIds.clear();
+        if (shelfBatchMode && shelfPrefs.viewMode === 'folder' && shelfPrefs.activeCategory === '__all__') {
+          shelfPrefs.viewMode = 'shelf';
+          saveShelfPrefs();
+        }
+        renderShelf();
+      };
+
+      const visibleBooks = inSingleCat
+        ? sorted.filter(b => activeCat === '__uncat__' ? !String(b.category || '').trim() : b.category === activeCat)
+        : sorted;
+
+      if (shelfBatchMode) {
+        batchSlot.innerHTML = `
+          <div class="batch-bar">
+            <div class="batch-bar-left">
+              <strong style="font-size:13.5px; color:var(--accent);">已選 ${shelfSelectedIds.size} 本</strong>
+              <button class="btn btn-sm" id="btn-batch-all">全選目前顯示 (${visibleBooks.length})</button>
+              <button class="btn btn-sm" id="btn-batch-none">取消全選</button>
+            </div>
+            <div class="batch-bar-right">
+              <select class="batch-select" id="batch-target-cat">
+                <option value="">移至：未分類</option>
+                ${shelfPrefs.categories.map(c => `<option value="${escapeHtml(c.name)}">移至：${escapeHtml(c.name)}</option>`).join('')}
+                <option value="__new__">＋ 新建分類並移入...</option>
+              </select>
+              <button class="btn btn-sm btn-primary" id="btn-batch-apply" ${shelfSelectedIds.size === 0 ? 'disabled' : ''}>套用搬移</button>
+            </div>
           </div>
         `;
-
-        const openHandler = () => openBook(book.id, book.lastChapterIndex || 0, book.lastScrollRatio || 0);
-        item.querySelector('.book-cover').onclick = openHandler;
-        item.querySelector('.book-meta-text').onclick = openHandler;
-        item.querySelector('.book-more-btn').onclick = (e) => {
-          e.stopPropagation();
-          openBookManageModal(book);
+        batchSlot.querySelector('#btn-batch-all').onclick = () => {
+          visibleBooks.forEach(b => shelfSelectedIds.add(b.id));
+          renderShelf();
         };
-        grid.appendChild(item);
+        batchSlot.querySelector('#btn-batch-none').onclick = () => {
+          shelfSelectedIds.clear();
+          renderShelf();
+        };
+        batchSlot.querySelector('#btn-batch-apply').onclick = async () => {
+          if (shelfSelectedIds.size === 0) return;
+          let target = batchSlot.querySelector('#batch-target-cat').value;
+          if (target === '__new__') {
+            const name = prompt('請輸入新分類名稱（例如 CP 名稱）：');
+            if (!name || !name.trim()) return;
+            target = ensureCategoryExists(name.trim());
+          }
+          let moved = 0;
+          for (const b of books) {
+            if (shelfSelectedIds.has(b.id)) {
+              b.category = target;
+              await idbPut('books', b);
+              moved++;
+            }
+          }
+          shelfSelectedIds.clear();
+          shelfBatchMode = false;
+          renderShelf();
+          showToast(`已將 ${moved} 部作品移至「${target || '未分類'}」`);
+        };
+      } else {
+        batchSlot.innerHTML = '';
       }
 
       gridSlot.innerHTML = '';
-      gridSlot.appendChild(grid);
+
+      if (inSingleCat) {
+        if (visibleBooks.length === 0) {
+          gridSlot.innerHTML = `
+            <div class="empty-state">
+              <h3>「${escapeHtml(activeCatLabel)}」目前沒有作品</h3>
+              <p>你可以點擊任一本書的 <code>⋯</code> 指定分類，或直接切回全部開啟「批次整理」一次勾選搬進來。</p>
+              <div class="empty-actions">
+                <button class="btn btn-primary" id="empty-cat-organize">前往全部並開啟批次整理</button>
+                <button class="btn" id="empty-cat-back">返回全部書架</button>
+              </div>
+            </div>
+          `;
+          gridSlot.querySelector('#empty-cat-organize').onclick = () => {
+            shelfPrefs.activeCategory = '__all__';
+            shelfPrefs.viewMode = 'shelf';
+            shelfBatchMode = true;
+            shelfSelectedIds.clear();
+            saveShelfPrefs();
+            renderShelf();
+          };
+          gridSlot.querySelector('#empty-cat-back').onclick = () => {
+            shelfPrefs.activeCategory = '__all__';
+            saveShelfPrefs();
+            renderShelf();
+          };
+          return;
+        }
+        const grid = document.createElement('div');
+        grid.className = 'book-grid';
+        for (const book of visibleBooks) grid.appendChild(buildBookCardElement(book, false));
+        gridSlot.appendChild(grid);
+        return;
+      }
+
+      if (shelfPrefs.viewMode === 'folder') {
+        const folderEntries = [];
+        for (const c of shelfPrefs.categories) {
+          const list = sorted.filter(b => b.category === c.name);
+          folderEntries.push({ key: c.name, name: c.name, color: c.color, list });
+        }
+        const uncatList = sorted.filter(b => !String(b.category || '').trim());
+        if (uncatList.length > 0 || folderEntries.length === 0) {
+          folderEntries.push({ key: '__uncat__', name: '未分類', color: '#666c78', list: uncatList });
+        }
+
+        const fGrid = document.createElement('div');
+        fGrid.className = 'folder-grid';
+
+        const stackPos = [
+          'transform: translateX(-34px) rotate(-8deg); z-index: 1;',
+          'transform: translateX(34px) rotate(8deg); z-index: 2;',
+          'transform: translateY(-3px) rotate(0deg); z-index: 3;'
+        ];
+
+        for (const fe of folderEntries) {
+          const chSum = fe.list.reduce((s, b) => s + (b.chapters ? b.chapters.length : 0), 0);
+          const preview = fe.list.slice(0, 3);
+          let stackHtml = '';
+          if (preview.length === 0) {
+            stackHtml = `<div class="folder-stack-empty">尚無作品</div>`;
+          } else if (preview.length === 1) {
+            const b = preview[0];
+            stackHtml = `<div class="folder-mini-book" style="background:${escapeHtml(b.cover_color || hashColor(b.title))}; z-index:2;"><div class="folder-mini-title">${escapeHtml(b.title)}</div></div>`;
+          } else if (preview.length === 2) {
+            const pos2 = [
+              'transform: translateX(-22px) rotate(-6deg); z-index: 1;',
+              'transform: translateX(22px) rotate(5deg); z-index: 2;'
+            ];
+            stackHtml = preview.map((b, i) => `
+              <div class="folder-mini-book" style="background:${escapeHtml(b.cover_color || hashColor(b.title))}; ${pos2[i]}">
+                <div class="folder-mini-title">${escapeHtml(b.title)}</div>
+              </div>
+            `).join('');
+          } else {
+            const ordered = [preview[1], preview[2], preview[0]];
+            stackHtml = ordered.map((b, i) => `
+              <div class="folder-mini-book" style="background:${escapeHtml(b.cover_color || hashColor(b.title))}; ${stackPos[i]}">
+                <div class="folder-mini-title">${escapeHtml(b.title)}</div>
+              </div>
+            `).join('');
+          }
+
+          const card = document.createElement('div');
+          card.className = 'folder-card';
+          card.innerHTML = `
+            <div class="folder-stack">${stackHtml}</div>
+            <div class="folder-info">
+              <div class="folder-name-row">
+                <span class="cat-dot" style="background:${escapeHtml(fe.color)}"></span>
+                <span class="folder-name">${escapeHtml(fe.name)}</span>
+              </div>
+              <div class="folder-meta">${fe.list.length} 部作品 · ${chSum} 章</div>
+            </div>
+          `;
+          card.onclick = () => {
+            shelfPrefs.activeCategory = fe.key;
+            saveShelfPrefs();
+            renderShelf();
+          };
+          fGrid.appendChild(card);
+        }
+
+        const addCard = document.createElement('div');
+        addCard.className = 'folder-card';
+        addCard.style.borderStyle = 'dashed';
+        addCard.style.justifyContent = 'center';
+        addCard.style.alignItems = 'center';
+        addCard.style.minHeight = '195px';
+        addCard.innerHTML = `
+          <div style="font-size:26px; color:var(--accent); line-height:1;">＋</div>
+          <div style="font-size:14px; font-weight:600; color:var(--accent);">新增 CP 分類</div>
+          <div style="font-size:12px; color:var(--text-muted); text-align:center;">建立資料夾或管理既有分類</div>
+        `;
+        addCard.onclick = openCategoryManagerModal;
+        fGrid.appendChild(addCard);
+
+        gridSlot.appendChild(fGrid);
+        return;
+      }
+
+      const hasAnyCategory = shelfPrefs.categories.length > 0;
+      if (!hasAnyCategory) {
+        const grid = document.createElement('div');
+        grid.className = 'book-grid';
+        for (const book of sorted) grid.appendChild(buildBookCardElement(book, false));
+        gridSlot.appendChild(grid);
+        return;
+      }
+
+      const sections = [];
+      for (const c of shelfPrefs.categories) {
+        const list = sorted.filter(b => b.category === c.name);
+        if (list.length > 0) sections.push({ key: c.name, name: c.name, color: c.color, list });
+      }
+      const uncatList = sorted.filter(b => !String(b.category || '').trim());
+      if (uncatList.length > 0) {
+        sections.push({ key: '__uncat__', name: '未分類', color: '#666c78', list: uncatList });
+      }
+
+      for (const sec of sections) {
+        const isCollapsed = !!shelfPrefs.collapsed[sec.key];
+        const secEl = document.createElement('div');
+        secEl.className = 'shelf-section';
+
+        const head = document.createElement('div');
+        head.className = 'shelf-section-head';
+        head.innerHTML = `
+          <div class="shelf-section-left">
+            <span class="cat-dot" style="background:${escapeHtml(sec.color)}; width:10px; height:10px;"></span>
+            <span class="shelf-section-title">${escapeHtml(sec.name)}</span>
+            <span class="shelf-section-count">${sec.list.length} 本</span>
+          </div>
+          <span class="shelf-section-toggle">${isCollapsed ? '展開 ▾' : '收合 ▴'}</span>
+        `;
+        head.onclick = () => {
+          shelfPrefs.collapsed[sec.key] = !isCollapsed;
+          saveShelfPrefs();
+          renderShelf();
+        };
+        secEl.appendChild(head);
+
+        if (!isCollapsed) {
+          const grid = document.createElement('div');
+          grid.className = 'book-grid';
+          for (const book of sec.list) grid.appendChild(buildBookCardElement(book, false));
+          secEl.appendChild(grid);
+          const plank = document.createElement('div');
+          plank.className = 'shelf-plank';
+          secEl.appendChild(plank);
+        }
+
+        gridSlot.appendChild(secEl);
+      }
     }
 
     function renderBookmarks() {
@@ -1713,7 +2761,8 @@
     function setChromeVisible(visible) {
       chromeVisible = visible;
       document.getElementById('reader-topbar').classList.toggle('hidden', !visible);
-      document.getElementById('reader-bottombar').classList.toggle('hidden', !visible);
+      const isMulti = currentBook && currentBook.chapters && currentBook.chapters.length > 1;
+      document.getElementById('reader-bottombar').classList.toggle('hidden', !visible || !isMulti);
     }
 
     async function openBook(bookId, chapterIdx = 0, scrollRatio = 0, targetParaIndex = null) {
@@ -1743,6 +2792,9 @@
         total > 1 ? `第 ${currentChapterIdx + 1} / ${total} 章${ch.title ? ' · ' + ch.title : ''}` : (ch.title || '短篇');
       document.getElementById('r-progress-text').textContent = `第 ${currentChapterIdx + 1} / ${total} 章`;
 
+      const isMulti = total > 1;
+      document.getElementById('btn-toc').style.display = isMulti ? '' : 'none';
+      document.getElementById('reader-bottombar').style.display = isMulti ? '' : 'none';
       document.getElementById('btn-prev-ch').disabled = currentChapterIdx <= 0;
       document.getElementById('btn-next-ch').disabled = currentChapterIdx >= total - 1;
 
@@ -1788,17 +2840,30 @@
         `;
       }
 
-      html += `
-        <div class="chapter-end-nav">
-          <button class="chapter-end-btn" id="end-prev" ${currentChapterIdx <= 0 ? 'disabled' : ''}>‹ 上一章</button>
-          <button class="chapter-end-btn" id="end-next" ${currentChapterIdx >= total - 1 ? 'disabled' : ''}>下一章 ›</button>
-        </div>
-      `;
+      if (isMulti) {
+        html += `
+          <div class="chapter-end-nav">
+            <button class="chapter-end-btn" id="end-prev" ${currentChapterIdx <= 0 ? 'disabled' : ''}>‹ 上一章</button>
+            <button class="chapter-end-btn" id="end-next" ${currentChapterIdx >= total - 1 ? 'disabled' : ''}>下一章 ›</button>
+          </div>
+        `;
+      } else {
+        html += `
+          <div class="chapter-end-oneshot">
+            <div class="oneshot-fin"><span>全文完</span></div>
+            <button class="chapter-end-btn oneshot-back-btn" id="end-back-shelf">← 返回書架</button>
+          </div>
+        `;
+      }
 
       body.innerHTML = html;
 
-      document.getElementById('end-prev').onclick = (e) => { e.stopPropagation(); goChapter(currentChapterIdx - 1); };
-      document.getElementById('end-next').onclick = (e) => { e.stopPropagation(); goChapter(currentChapterIdx + 1); };
+      if (isMulti) {
+        document.getElementById('end-prev').onclick = (e) => { e.stopPropagation(); goChapter(currentChapterIdx - 1); };
+        document.getElementById('end-next').onclick = (e) => { e.stopPropagation(); goChapter(currentChapterIdx + 1); };
+      } else {
+        document.getElementById('end-back-shelf').onclick = (e) => { e.stopPropagation(); closeReader(); };
+      }
 
       body.querySelectorAll('.reader-para').forEach(pEl => {
         let pressTimer = null;
@@ -1931,6 +2996,16 @@
           <input type="text" id="edit-author" value="${escapeHtml(book.author || '')}" />
         </div>
         <div class="field">
+          <label>書架分類（CP / 資料夾）</label>
+          <div class="input-row">
+            <select id="edit-category">
+              <option value="">未分類</option>
+              ${shelfPrefs.categories.map(c => `<option value="${escapeHtml(c.name)}" ${book.category === c.name ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+            </select>
+            <button type="button" class="btn btn-sm" id="btn-edit-new-cat">＋ 新分類</button>
+          </div>
+        </div>
+        <div class="field">
           <label>分級印章</label>
           <select id="edit-rating">
             ${RATING_OPTIONS.map(r => `<option value="${r}" ${book.rating === r ? 'selected' : ''}>${r}</option>`).join('')}
@@ -1980,10 +3055,26 @@
         downloadJson(sanitizeFilename(book.title) + '.json', book);
         showToast('已匯出單書 JSON，可傳至手機匯入');
       };
+      box.querySelector('#btn-edit-new-cat').onclick = () => {
+        const name = prompt('輸入新分類名稱（例如 CP 名稱）：');
+        if (!name || !name.trim()) return;
+        const clean = ensureCategoryExists(name.trim());
+        const sel = box.querySelector('#edit-category');
+        if (!Array.from(sel.options).some(o => o.value === clean)) {
+          const opt = document.createElement('option');
+          opt.value = clean;
+          opt.textContent = clean;
+          sel.appendChild(opt);
+        }
+        sel.value = clean;
+        updateCategoryDatalist();
+      };
       box.querySelector('#bm-save').onclick = async () => {
         book.title = box.querySelector('#edit-title').value.trim() || book.title;
         book.original_title = box.querySelector('#edit-orig').value.trim();
         book.author = box.querySelector('#edit-author').value.trim() || 'Unknown';
+        book.category = box.querySelector('#edit-category').value.trim();
+        if (book.category) ensureCategoryExists(book.category);
         book.rating = box.querySelector('#edit-rating').value;
         book.cover_color = selectedColor;
         await idbPut('books', book);
@@ -2019,7 +3110,7 @@
         </div>
         <div style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">
           ${escapeHtml(currentBook.original_title || '')}<br>
-          作者：${escapeHtml(currentBook.author || 'Unknown')} · 分級：${escapeHtml(currentBook.rating || '未分')} · 原文 ${(Number(currentBook.word_count) || 0).toLocaleString()} 字
+          作者：${escapeHtml(currentBook.author || 'Unknown')} · 分級：${escapeHtml(currentBook.rating || '未分')} · 原文 ${(Number(currentBook.word_count) || 0).toLocaleString()} 字${currentBook.category ? ` · 分類：${escapeHtml(currentBook.category)}` : ''}
         </div>
         ${currentBook.summary ? `<div class="field"><label>簡介</label><div style="font-size:13.5px; line-height:1.7;">${escapeHtml(currentBook.summary).replace(/\n/g, '<br>')}</div></div>` : ''}
         ${currentBook.work_notes ? `<div class="field"><label>作品總註記</label><div style="font-size:13px; color:var(--text-muted); line-height:1.7;">${escapeHtml(currentBook.work_notes).replace(/\n/g, '<br>')}</div></div>` : ''}
@@ -2264,6 +3355,7 @@
       // 2) Metadata (Rating, Tags, Words)
       let rating = '未分';
       const tags = [];
+      const relationships = [];
       let word_count = 0;
       const metaDl = preface.querySelector('dl.tags') || doc.querySelector('dl.tags');
       if (metaDl) {
@@ -2281,11 +3373,9 @@
             }
           } else if (['fandom', 'relationship', 'character', 'additional tag', 'archive warning'].some(k => label.includes(k))) {
             const links = Array.from(dd.querySelectorAll('a')).map(a => a.textContent.trim()).filter(Boolean);
-            if (links.length) tags.push(...links);
-            else {
-              const rawT = dd.textContent.trim();
-              if (rawT) tags.push(...rawT.split(',').map(s => s.trim()).filter(Boolean));
-            }
+            const vals = links.length ? links : (dd.textContent.trim() ? dd.textContent.trim().split(',').map(s => s.trim()).filter(Boolean) : []);
+            tags.push(...vals);
+            if (label.includes('relationship')) relationships.push(...vals);
           } else if (label.includes('stat')) {
             const m = dd.textContent.match(/Words:\s*([\d,]+)/i);
             if (m) word_count = parseInt(m[1].replace(/,/g, ''), 10);
@@ -2421,6 +3511,8 @@
         title: original_title,
         original_title,
         author,
+        category: '',
+        relationships: Array.from(new Set(relationships)),
         rating,
         word_count,
         cover_color: hashColor(`${original_title}:${author}`),
@@ -2439,18 +3531,19 @@
       };
     }
 
-    function parseTextNovelLines(rawText, { fallbackTitle = '未命名作品', author = 'Unknown', rating = '未分', rubyMode = 'parens', parseHeaders = false } = {}) {
+    function parseTextNovelLines(rawText, { fallbackTitle = '未命名作品', author = 'Unknown', rating = '未分', category = '', rubyMode = 'parens', parseHeaders = false } = {}) {
       const cleaned = String(rawText || '').replace(/^\ufeff/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
       const lines = cleaned.split('\n');
 
       let title = (fallbackTitle || '').trim();
       let finalAuthor = (author || '').trim() || 'Unknown';
       let finalRating = rating || '未分';
+      let finalCategory = (category || '').trim();
       const tags = [];
 
       let bodyStart = 0;
       if (parseHeaders) {
-        const headerRe = /^(Title|Author|Rating|Tags|書名|作者|分級|標籤)\s*[:：]\s*(.+)$/i;
+        const headerRe = /^(Title|Author|Rating|Tags|Category|CP|書名|作者|分級|標籤|分類)\s*[:：]\s*(.+)$/i;
         for (let i = 0; i < Math.min(10, lines.length); i++) {
           const s = lines[i].trim();
           if (!s) { bodyStart = i + 1; continue; }
@@ -2462,6 +3555,7 @@
           else if ((k === 'author' || k === '作者') && v) finalAuthor = v;
           else if ((k === 'rating' || k === '分級') && v) finalRating = RATING_MAP[v.toLowerCase()] || v.slice(0, 2);
           else if ((k === 'tags' || k === '標籤') && v) tags.push(...v.split(/[,，、/]/).map(x => x.trim()).filter(Boolean));
+          else if ((k === 'category' || k === 'cp' || k === '分類') && v) finalCategory = v;
           bodyStart = i + 1;
         }
       }
@@ -2548,6 +3642,8 @@
         title: finalTitle,
         original_title: finalTitle,
         author: finalAuthor,
+        category: finalCategory,
+        relationships: [],
         rating: finalRating,
         word_count,
         cover_color: hashColor(`${finalTitle}:${finalAuthor}`),
@@ -2566,11 +3662,12 @@
       };
     }
 
-    function createDraftFromRawText(title, author, rating, rawText, rubyMode = wsPrefs.rubyMode || 'parens') {
+    function createDraftFromRawText(title, author, rating, rawText, rubyMode = wsPrefs.rubyMode || 'parens', category = '') {
       return parseTextNovelLines(rawText, {
         fallbackTitle: (title || '').trim(),
         author,
         rating,
+        category,
         rubyMode,
         parseHeaders: false
       });
@@ -2782,6 +3879,7 @@
 
       const customTitle = document.getElementById('qp-title').value.trim();
       const customAuthor = document.getElementById('qp-author').value.trim();
+      const customCategory = (document.getElementById('qp-category') ? document.getElementById('qp-category').value.trim() : '');
       const customRating = document.getElementById('qp-rating').value || '未分';
 
       // Auto-infer a neat short title if blank and first line looks like a title (<= 36 chars)
@@ -2797,7 +3895,8 @@
         }
       }
 
-      const draft = createDraftFromRawText(inferredTitle, customAuthor, customRating, rawText, chosenRuby);
+      if (customCategory) ensureCategoryExists(customCategory);
+      const draft = createDraftFromRawText(inferredTitle, customAuthor, customRating, rawText, chosenRuby, customCategory);
       if (!draft.chapters || draft.chapters.length === 0) {
         showToast('無法切分內容，請確認已貼入有效文字');
         return;
@@ -2814,6 +3913,7 @@
       ta.value = '';
       document.getElementById('qp-title').value = '';
       document.getElementById('qp-author').value = '';
+      if (document.getElementById('qp-category')) document.getElementById('qp-category').value = '';
       updateQuickPastePreview();
 
       switchMainTab('workshop');
@@ -2923,6 +4023,16 @@
                     ${RATING_OPTIONS.map(r => `<option value="${r}" ${draft.rating === r ? 'selected' : ''}>${r}</option>`).join('')}
                   </select>
                 </div>
+              </div>
+              <div class="field">
+                <label>書架分類／CP（上架或匯出 JSON 時自動套用）</label>
+                <input type="text" id="ws-meta-category" list="cat-datalist" value="${escapeHtml(draft.category || '')}" placeholder="輸入或選擇 CP 分類名稱（留空則未分類）" />
+                ${Array.isArray(draft.relationships) && draft.relationships.length ? `
+                  <div class="suggest-chips">
+                    <span style="font-size:11.5px; color:var(--text-dim); align-self:center;">AO3 CP 建議：</span>
+                    ${draft.relationships.slice(0, 6).map(rel => `<button type="button" class="suggest-chip ws-rel-chip" data-rel="${escapeHtml(rel)}">${escapeHtml(rel)}</button>`).join('')}
+                  </div>
+                ` : ''}
               </div>
               <div class="field">
                 <label>封面色系</label>
@@ -3288,6 +4398,7 @@
         draft.title = document.getElementById('ws-meta-title').value.trim() || draft.original_title;
         draft.original_title = document.getElementById('ws-meta-orig').value.trim();
         draft.author = document.getElementById('ws-meta-author').value.trim() || 'Unknown';
+        draft.category = (document.getElementById('ws-meta-category') ? document.getElementById('ws-meta-category').value.trim() : '');
         draft.rating = document.getElementById('ws-meta-rating').value;
         draft.summary = document.getElementById('ws-meta-summary').value;
         draft.updatedAt = Date.now();
@@ -3297,9 +4408,15 @@
         updateDraftHeaderProgress(draft);
       };
 
-      ['ws-meta-title', 'ws-meta-orig', 'ws-meta-author', 'ws-meta-summary'].forEach(id => {
+      ['ws-meta-title', 'ws-meta-orig', 'ws-meta-author', 'ws-meta-category', 'ws-meta-summary'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.oninput = saveMeta;
+      });
+      document.querySelectorAll('.ws-rel-chip').forEach(btn => {
+        btn.onclick = () => {
+          const inp = document.getElementById('ws-meta-category');
+          if (inp) { inp.value = btn.dataset.rel; saveMeta(); }
+        };
       });
       const rSel = document.getElementById('ws-meta-rating');
       if (rSel) rSel.onchange = saveMeta;
@@ -3735,6 +4852,7 @@
         title: (draft.title || draft.original_title || '未命名作品').trim(),
         original_title: draft.original_title || '',
         author: draft.author || 'Unknown',
+        category: (draft.category || (existing ? existing.category : '') || '').trim(),
         rating: draft.rating || '未分',
         word_count: Number(draft.word_count) || 0,
         cover_color: draft.cover_color || hashColor(draft.title),
@@ -3841,6 +4959,7 @@
         title,
         original_title: raw.original_title || '',
         author: raw.author || 'Unknown',
+        category: String(raw.category || '').trim(),
         rating: raw.rating || '未分',
         word_count: Number(raw.word_count) || 0,
         cover_color: raw.cover_color || hashColor(title),
@@ -3864,7 +4983,17 @@
           try {
             const parsed = JSON.parse(text);
             if (Array.isArray(parsed.books)) {
-              for (const b of parsed.books) { await idbPut('books', normalizeBookData(b)); importedBooks++; }
+              if (parsed.shelfPrefs && Array.isArray(parsed.shelfPrefs.categories)) {
+                for (const c of parsed.shelfPrefs.categories) {
+                  if (c && c.name) ensureCategoryExists(c.name, c.color);
+                }
+              }
+              for (const b of parsed.books) {
+                const nb = normalizeBookData(b);
+                if (nb.category) ensureCategoryExists(nb.category);
+                await idbPut('books', nb);
+                importedBooks++;
+              }
               if (Array.isArray(parsed.bookmarks)) {
                 for (const bm of parsed.bookmarks) await idbPut('bookmarks', bm);
               }
@@ -3872,7 +5001,9 @@
                 for (const dr of parsed.drafts) { await idbPut('drafts', dr); importedDrafts++; }
               }
             } else if (Array.isArray(parsed.chapters)) {
-              await idbPut('books', normalizeBookData(parsed));
+              const nb = normalizeBookData(parsed);
+              if (nb.category) ensureCategoryExists(nb.category);
+              await idbPut('books', nb);
               importedBooks++;
             } else {
               showToast(`格式無法辨識：${file.name}`);
@@ -3902,10 +5033,14 @@
     async function exportFullBackup() {
       const payload = {
         exportedAt: new Date().toISOString(),
-        version: 2,
+        version: 3,
         books,
         bookmarks,
-        drafts
+        drafts,
+        shelfPrefs: {
+          categories: shelfPrefs.categories,
+          viewMode: shelfPrefs.viewMode
+        }
       };
       const d = new Date();
       const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
@@ -3920,6 +5055,7 @@
           title: '王冠之重',
           original_title: 'Heavy Is the Crown',
           author: 'SampleAuthor',
+          category: '範例分類 A',
           rating: '輔導',
           word_count: 124500,
           cover_color: '#223155',
@@ -3953,6 +5089,7 @@
           title: '火線王牌',
           original_title: 'Hotshot',
           author: 'SarcastCity',
+          category: '範例分類 B',
           rating: '限制',
           word_count: 248300,
           cover_color: '#1d4652',
@@ -4155,7 +5292,7 @@
     document.querySelectorAll('[data-set-font]').forEach(b => { b.onclick = () => { readerSettings.font = b.dataset.setFont; applyReaderSettings(); }; });
     document.querySelectorAll('[data-set-width]').forEach(b => { b.onclick = () => { readerSettings.width = b.dataset.setWidth; applyReaderSettings(); }; });
 
-    ['toc-overlay', 'settings-overlay', 'book-modal-overlay', 'backup-overlay', 'paste-raw-overlay'].forEach(id => {
+    ['toc-overlay', 'settings-overlay', 'book-modal-overlay', 'backup-overlay', 'paste-raw-overlay', 'cat-modal-overlay'].forEach(id => {
       document.getElementById(id).addEventListener('click', (e) => {
         if (e.target.id === id) e.target.classList.remove('open');
       });
