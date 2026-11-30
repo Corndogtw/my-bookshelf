@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ao3-bookshelf-v6';
+const CACHE_NAME = 'ao3-bookshelf-v8';
 const ASSETS = [
   './',
   './index.html',

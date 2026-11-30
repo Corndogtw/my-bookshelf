@@ -330,7 +330,7 @@
     .book-meta-below { margin-top: 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
     .book-meta-text { min-width: 0; flex: 1; cursor: pointer; }
     .book-zh-title { font-family: var(--font-serif); font-size: 15px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
-    .book-en-title { font-size: 12px; font-style: italic; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .book-en-title { font-size: 11.5px; font-style: normal; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; opacity: 0.88; }
     .book-more-btn { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); flex-shrink: 0; font-size: 16px; }
     .book-more-btn:hover { background: var(--surface-hover); color: var(--text); }
 
@@ -1268,6 +1268,175 @@
       padding: 11px 24px;
     }
 
+    /* ===== v7: Title+Original Subtitles, Import Modal & Visible Pixiv Meta ===== */
+    .continue-orig {
+      font-size: 12px;
+      color: var(--text-muted);
+      opacity: 0.85;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin: -1px 0 4px;
+    }
+    .reader-orig-title {
+      font-family: var(--font-sans);
+      font-size: 0.78em;
+      color: var(--r-muted);
+      margin-top: 6px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .bookmark-orig {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      margin-left: 5px;
+    }
+    .qp-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px 12px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 720px) {
+      .qp-meta-grid { grid-template-columns: 1fr; }
+    }
+    .imp-drop-box {
+      border: 2px dashed #3c4352;
+      border-radius: 12px;
+      padding: 24px 16px;
+      text-align: center;
+      background: var(--bg);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      margin-top: 12px;
+    }
+    .imp-drop-box:hover, .imp-drop-box.dragover {
+      border-color: var(--accent);
+      background: rgba(216, 200, 168, 0.06);
+    }
+    .bm-drag-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--primary);
+      border: 1px solid var(--primary-border);
+      color: #edf4f7;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: grab;
+      user-select: none;
+    }
+    .bm-drag-btn:hover { background: var(--primary-hover); }
+
+    /* ===== v8: Series Linking, Merge Book & Append TXT ===== */
+    .book-series-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--accent);
+      background: rgba(216, 200, 168, 0.11);
+      border: 1px solid rgba(216, 200, 168, 0.28);
+      padding: 1px 7px;
+      border-radius: 999px;
+      max-width: 100%;
+    }
+    .book-series-tag span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .series-end-box {
+      margin-top: 22px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--r-border);
+      background: var(--r-surface);
+      width: 100%;
+      text-align: left;
+    }
+    .series-end-label {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--r-muted);
+      margin-bottom: 10px;
+      letter-spacing: 0.04em;
+    }
+    .series-end-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .series-nav-btn {
+      flex: 1;
+      min-width: 160px;
+      padding: 11px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--r-border);
+      background: var(--r-bg);
+      color: var(--r-text);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 500;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .series-nav-btn:hover { opacity: 0.9; border-color: var(--accent); }
+    .series-nav-btn.next { text-align: right; }
+    .series-nav-sub { font-size: 11.5px; color: var(--r-muted); }
+    .series-nav-title {
+      font-family: var(--font-serif);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .merge-details {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .merge-details summary {
+      padding: 10px 13px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent);
+      cursor: pointer;
+      user-select: none;
+    }
+    .merge-details-body {
+      padding: 12px 13px 13px;
+      border-top: 1px solid var(--border);
+    }
+    .append-file-drop {
+      border: 1.5px dashed #3c4352;
+      border-radius: 10px;
+      padding: 13px 14px;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .append-file-drop:hover, .append-file-drop.dragover {
+      border-color: var(--accent);
+      background: rgba(216, 200, 168, 0.06);
+    }
+
+
+
 
     /* ===== Modals & Drawers ===== */
     .overlay {
@@ -1442,10 +1611,25 @@
           <div>
             <h3 class="ws-card-title">📋 貼上全文自動切分</h3>
             <div style="font-size:12.5px; color:var(--text-muted); margin-top:3px;">
-              直接把從 Pixiv、AO3 或網頁複製的整篇英文／日文文章貼進下方框內，立即自動偵測語系、分章與切塊。
+              先填好作品名稱、作者與 CP 分類（匯入檔案也會自動套用這裡的分類），再直接把 Pixiv／AO3 全文貼進下方框內。
             </div>
           </div>
           <button class="btn btn-sm" id="btn-qp-collapse" style="display:none;">收合</button>
+        </div>
+
+        <div class="qp-meta-grid">
+          <div class="field" style="margin-bottom:0;">
+            <label>作品名稱（留空自動擷取首行）</label>
+            <input type="text" id="qp-title" placeholder="例如：雨の日の約束" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>作者（Pixiv 剪貼可填這裡）</label>
+            <input type="text" id="qp-author" placeholder="例如：作者筆名" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>預先分類／CP（上架自動歸類）</label>
+            <input type="text" id="qp-category" list="cat-datalist" placeholder="選擇或輸入 CP 名稱" />
+          </div>
         </div>
 
         <textarea class="ws-textarea sans" id="ws-quick-paste-text" style="min-height:175px;" placeholder="直接按 Ctrl+V 貼上全文（支援 Pixiv [chapter:標題]、[newpage]、[[rb:漢字 > 讀音]]、小說家吧 ｜漢字《讀音》、## 章節、第1話）..."></textarea>
@@ -1461,26 +1645,14 @@
         <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-top:10px;">
           <label class="checkbox-row">
             <input type="checkbox" id="ws-qp-auto-split" checked />
-            <span>貼上全文後<strong>立即自動切分</strong>（取消勾選則先預覽字數、調好設定再手動按切分）</span>
+            <span>貼上全文後<strong>立即自動切分</strong>（取消勾選則先預覽字數、補填作者與標題再手動按切分）</span>
           </label>
         </div>
 
         <details class="ws-details" style="margin-top:12px; margin-bottom:0;">
-          <summary>選填：作品名稱、作者、分級、振假名與單塊字數上限（也可切分後再改）</summary>
+          <summary>進階設定：分級印章、振假名與單塊字數上限</summary>
           <div class="ws-details-body">
             <div class="ws-grid-2">
-              <div class="field">
-                <label>作品名稱（留空會自動擷取第一行標題或預設命名）</label>
-                <input type="text" id="qp-title" placeholder="例如：雨の日の約束" />
-              </div>
-              <div class="field">
-                <label>作者（選填）</label>
-                <input type="text" id="qp-author" placeholder="Unknown" />
-              </div>
-              <div class="field">
-                <label>書架分類／CP（選填，上架時自動歸類）</label>
-                <input type="text" id="qp-category" list="cat-datalist" placeholder="例如：Elise × Anya、kemt（留空則未分類）" />
-              </div>
               <div class="field">
                 <label>分級印章</label>
                 <select id="qp-rating">
@@ -1513,8 +1685,8 @@
       </div>
 
       <div id="ws-empty-dropzone" class="dropzone dropzone-compact">
-        <h3>或者拖曳 AO3 HTML / .txt / .md 檔案到這裡</h3>
-        <p>支援 AO3 <strong>Download → HTML</strong> 與本地 <strong>.txt / .md</strong> 小說檔，自動偵測語系套用英／日獨立提示詞。</p>
+        <h3>或者拖曳 AO3 HTML / Pixiv 網頁存檔 (.html) / .txt / .md 到這裡</h3>
+        <p>支援 AO3 <strong>Download → HTML</strong>、Pixiv 頁面 <code>Ctrl+S</code> 存檔或 Pixiv 匯出書籤產出的 <code>.txt</code>（自動帶入標題、作者與分級）。</p>
         <div class="empty-actions">
           <button class="btn" id="btn-dz-pick">選擇 HTML / TXT 檔案</button>
         </div>
@@ -1636,16 +1808,25 @@
     <div class="modal" id="book-modal-content"></div>
   </div>
 
-  <!-- ===== APPEND CHAPTER MODAL ===== -->
+  <!-- ===== APPEND CHAPTER MODAL (v8: Paste or TXT/MD Files) ===== -->
   <div class="overlay" id="paste-raw-overlay">
     <div class="modal">
       <div class="modal-header">
-        <h3 class="modal-title" id="append-modal-title">貼上原文追加新章節</h3>
+        <h3 class="modal-title" id="append-modal-title">追加新章節（貼上或匯入 .txt）</h3>
         <button class="icon-btn" id="btn-close-paste-raw">✕</button>
       </div>
+      <div class="append-file-drop" id="ws-append-file-drop">
+        <div style="font-size:12.5px; color:var(--text-muted); line-height:1.5;">
+          <strong style="color:var(--text);">📂 直接匯入 .txt / .md 檔追加（可多選）</strong><br>
+          支援 Pixiv 匯出書籤產出的 <code>.txt</code>，會自動去掉檔頭並沿用原題當章名。
+        </div>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-ws-append-pick-file">選擇檔案</button>
+        <input type="file" id="file-ws-append-txt" accept=".txt,.md" multiple />
+      </div>
+      <div id="ws-append-file-info" style="display:none; font-size:12.5px; color:var(--ok); margin:-6px 0 10px;"></div>
       <div class="field">
-        <label>章節標題（選填，留空會自動編號或擷取原文標題）</label>
-        <input type="text" id="raw-title" placeholder="例如：第二章、Part 2 或留空" />
+        <label>章節標題（選填，留空會自動沿用檔案標題或自動編號）</label>
+        <input type="text" id="raw-title" placeholder="例如：第二話、Part 2 或留空" />
       </div>
       <div class="field">
         <label>日文振假名（Ruby）處理方式</label>
@@ -1656,8 +1837,8 @@
         </select>
       </div>
       <div class="field">
-        <label>貼上這一章的原文（會自動切塊並追加到這部作品後方）</label>
-        <textarea class="ws-textarea sans" id="raw-text" style="min-height:220px;" placeholder="把下一頁或下一章的原文貼在這裡..."></textarea>
+        <label>或者直接貼上這一章的原文（會自動切塊並追加到這部作品後方）</label>
+        <textarea class="ws-textarea sans" id="raw-text" style="min-height:190px;" placeholder="把下一話或下一章的原文貼在這裡..."></textarea>
       </div>
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
         <button class="btn" id="btn-cancel-paste-raw">取消</button>
@@ -1683,11 +1864,41 @@
     </div>
   </div>
 
+  <!-- ===== IMPORT BOOKS MODAL (v7 Pre-Classify) ===== -->
+  <div class="overlay" id="import-modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">匯入作品並預先分類</h3>
+        <button class="icon-btn" id="btn-close-import">✕</button>
+      </div>
+      <div class="field">
+        <label>目標分類（CP / 資料夾）</label>
+        <div class="input-row">
+          <select id="imp-cat-select"></select>
+          <button type="button" class="btn btn-sm" id="btn-imp-new-cat">＋ 新分類</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>遇到已帶分類的 JSON 檔時</label>
+        <select id="imp-cat-mode">
+          <option value="fallback">優先沿用 JSON 內建分類（若無分類才套用上方選擇）</option>
+          <option value="override">全部強制歸入上方指定的分類</option>
+        </select>
+      </div>
+      <div class="imp-drop-box" id="imp-drop-box">
+        <div style="font-size:15px; font-weight:600; margin-bottom:6px;">拖曳 .json / .txt / .md 到這裡，或點擊選擇檔案</div>
+        <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px;">支援一次多選多個檔案批次匯入</div>
+        <button type="button" class="btn btn-primary" id="btn-imp-pick">📂 選擇檔案並匯入</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ===== CATEGORY MANAGER MODAL ===== -->
   <div class="overlay" id="cat-modal-overlay">
     <div class="modal" id="cat-modal-content"></div>
   </div>
   <datalist id="cat-datalist"></datalist>
+  <datalist id="series-datalist"></datalist>
 
   <div id="toast"></div>
   <script>
@@ -1817,6 +2028,13 @@
 
     function hashColor(str) {
       return COVER_COLORS[hashString(str || 'book') % COVER_COLORS.length].bg;
+    }
+
+    function hasDistinctOrig(book) {
+      if (!book) return false;
+      const orig = String(book.original_title || '').trim();
+      const zh = String(book.title || '').trim();
+      return Boolean(orig && orig !== zh);
     }
 
     function sanitizeFilename(name) {
@@ -1987,6 +2205,7 @@
       }
       if (changed) saveShelfPrefs();
       updateCategoryDatalist();
+      updateSeriesDatalist();
     }
 
     function updateCategoryDatalist() {
@@ -1996,6 +2215,58 @@
         .map(c => `<option value="${escapeHtml(c.name)}"></option>`)
         .join('');
     }
+    function updateSeriesDatalist() {
+      const dl = document.getElementById('series-datalist');
+      if (!dl) return;
+      const names = Array.from(new Set(books.map(b => String(b.series || '').trim()).filter(Boolean))).sort();
+      dl.innerHTML = names.map(s => `<option value="${escapeHtml(s)}"></option>`).join('');
+    }
+
+    function getSeriesNeighbors(book) {
+      if (!book) return { list: [], idx: -1, prev: null, next: null };
+      const sName = String(book.series || '').trim();
+      if (!sName) return { list: [], idx: -1, prev: null, next: null };
+      const list = books
+        .filter(b => String(b.series || '').trim() === sName)
+        .sort((a, b) => {
+          const oa = (a.series_order !== null && a.series_order !== undefined && a.series_order !== '') ? Number(a.series_order) : Number.MAX_SAFE_INTEGER;
+          const ob = (b.series_order !== null && b.series_order !== undefined && b.series_order !== '') ? Number(b.series_order) : Number.MAX_SAFE_INTEGER;
+          if (oa !== ob) return oa - ob;
+          return (a.addedAt || 0) - (b.addedAt || 0);
+        });
+      const idx = list.findIndex(b => b.id === book.id);
+      return {
+        list,
+        idx,
+        prev: idx > 0 ? list[idx - 1] : null,
+        next: (idx >= 0 && idx < list.length - 1) ? list[idx + 1] : null
+      };
+    }
+
+    function sortBooksWithSeries(list) {
+      const seriesLatest = {};
+      for (const b of list) {
+        const s = String(b.series || '').trim();
+        if (s) {
+          seriesLatest[s] = Math.max(seriesLatest[s] || 0, b.addedAt || 0);
+        }
+      }
+      return [...list].sort((a, b) => {
+        const sa = String(a.series || '').trim();
+        const sb = String(b.series || '').trim();
+        const ga = sa ? seriesLatest[sa] : (a.addedAt || 0);
+        const gb = sb ? seriesLatest[sb] : (b.addedAt || 0);
+        if (ga !== gb) return gb - ga;
+        if (sa && sb && sa === sb) {
+          const oa = (a.series_order !== null && a.series_order !== undefined && a.series_order !== '') ? Number(a.series_order) : Number.MAX_SAFE_INTEGER;
+          const ob = (b.series_order !== null && b.series_order !== undefined && b.series_order !== '') ? Number(b.series_order) : Number.MAX_SAFE_INTEGER;
+          if (oa !== ob) return oa - ob;
+          return (a.addedAt || 0) - (b.addedAt || 0);
+        }
+        return (b.addedAt || 0) - (a.addedAt || 0);
+      });
+    }
+
 
 
     let wsPromptEditTab = null; // null = follow active draft language, or 'en' | 'jp'
@@ -2015,7 +2286,8 @@
       thinking: 'low',
       delay: 2,
       maxWordsEn: 2500,
-      maxCharsCjk: 4000
+      maxCharsCjk: 4000,
+      defaultCategory: ''
     };
     let wsPrefs = Object.assign({}, defaultWsPrefs, JSON.parse(localStorage.getItem('ao3_ws_prefs') || '{}'));
     let sessionApiKey = wsPrefs.rememberKey ? (wsPrefs.apiKey || '') : '';
@@ -2079,6 +2351,10 @@
       const rating = (book.rating || '未分').slice(0, 2);
       const isSelected = shelfBatchMode && shelfSelectedIds.has(book.id);
       const catName = String(book.category || '').trim();
+      const seriesName = String(book.series || '').trim();
+      const seriesBadge = seriesName
+        ? (book.series_order !== null && book.series_order !== undefined && book.series_order !== '' ? `${seriesName} #${book.series_order}` : seriesName)
+        : '';
 
       const item = document.createElement('div');
       item.className = 'book-item' + (shelfBatchMode ? ' selectable' : '') + (isSelected ? ' selected' : '');
@@ -2100,7 +2376,8 @@
         <div class="book-meta-below">
           <div class="book-meta-text">
             <div class="book-zh-title">${escapeHtml(book.title)}</div>
-            <div class="book-en-title">${escapeHtml(book.original_title || '')}</div>
+            ${hasDistinctOrig(book) ? `<div class="book-en-title">${escapeHtml(book.original_title)}</div>` : ''}
+            ${seriesBadge ? `<div class="book-series-tag" title="系列：${escapeHtml(seriesBadge)}"><span>🔗 ${escapeHtml(seriesBadge)}</span></div>` : ''}
             ${showCatBadge && catName ? `<div class="book-cat-tag"><span class="cat-dot" style="background:${escapeHtml(getCategoryColor(catName))}"></span><span>${escapeHtml(catName)}</span></div>` : ''}
           </div>
           ${shelfBatchMode ? '' : `<button class="book-more-btn" title="管理作品">⋯</button>`}
@@ -2341,6 +2618,7 @@
             <div class="continue-info">
               <div class="continue-label">繼續閱讀${rb.category ? ` · ${escapeHtml(rb.category)}` : ''}</div>
               <div class="continue-title">${escapeHtml(rb.title)}</div>
+              ${hasDistinctOrig(rb) ? `<div class="continue-orig">${escapeHtml(rb.original_title)}</div>` : ''}
               <div class="continue-meta">${escapeHtml(chLabel)} · ${formatRelTime(rb.lastReadAt)}</div>
             </div>
           </div>
@@ -2365,7 +2643,7 @@
           </div>
         `;
         document.getElementById('empty-goto-ws').onclick = () => switchMainTab('workshop');
-        document.getElementById('empty-import').onclick = () => document.getElementById('file-import').click();
+        document.getElementById('empty-import').onclick = openImportModal;
         document.getElementById('empty-demo').onclick = loadDemoBooks;
         return;
       }
@@ -2376,7 +2654,7 @@
         saveShelfPrefs();
       }
 
-      const sorted = [...books].sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+      const sorted = sortBooksWithSeries(books);
       const countByCat = {};
       let uncatCount = 0;
       for (const b of sorted) {
@@ -2730,8 +3008,8 @@
         card.innerHTML = `
           <div class="bookmark-top">
             <div>
-              <span class="bookmark-book">${escapeHtml(book.title)}</span>
-              <span> · 第 ${bm.chapterIndex + 1} 章${bm.chapterTitle ? '：' + escapeHtml(bm.chapterTitle) : ''}</span>
+              <span class="bookmark-book">${escapeHtml(book.title)}</span>${hasDistinctOrig(book) ? `<span class="bookmark-orig">${escapeHtml(book.original_title)}</span>` : ''}
+              <span> · ${book.chapters && book.chapters.length > 1 ? `第 ${bm.chapterIndex + 1} 章${bm.chapterTitle ? '：' + escapeHtml(bm.chapterTitle) : ''}` : '正文'}</span>
             </div>
             <div style="display:flex; align-items:center; gap:6px;">
               <span>${formatRelTime(bm.createdAt)}</span>
@@ -2799,10 +3077,15 @@
       document.getElementById('btn-next-ch').disabled = currentChapterIdx >= total - 1;
 
       const body = document.getElementById('reader-body');
+      const displayChTitle = (!isMulti && (!ch.title || ch.title.trim() === String(currentBook.original_title || '').trim()))
+        ? currentBook.title
+        : (ch.title || currentBook.title);
+      const showReaderOrig = hasDistinctOrig(currentBook) && (!isMulti || currentChapterIdx === 0);
       let html = `
         <div class="chapter-header">
           <div class="chapter-num">${total > 1 ? `第 ${currentChapterIdx + 1} 章` : '正文'}</div>
-          <h2 class="chapter-title">${escapeHtml(ch.title || currentBook.title)}</h2>
+          <h2 class="chapter-title">${escapeHtml(displayChTitle)}</h2>
+          ${showReaderOrig ? `<div class="reader-orig-title">${escapeHtml(currentBook.original_title)}</div>` : ''}
         </div>
       `;
 
@@ -2840,17 +3123,41 @@
         `;
       }
 
+      const seriesInfo = getSeriesNeighbors(currentBook);
+      const showSeriesNav = seriesInfo.list.length > 1 && (!isMulti || currentChapterIdx === total - 1);
+      const seriesNavHtml = showSeriesNav ? `
+        <div class="series-end-box">
+          <div class="series-end-label">🔗 系列：${escapeHtml(currentBook.series)}（第 ${seriesInfo.idx + 1} / ${seriesInfo.list.length} 篇）</div>
+          <div class="series-end-actions">
+            ${seriesInfo.prev ? `
+              <button class="series-nav-btn" id="series-prev-book">
+                <span class="series-nav-sub">‹ 系列上一篇</span>
+                <span class="series-nav-title">${escapeHtml(seriesInfo.prev.title)}</span>
+              </button>
+            ` : ''}
+            ${seriesInfo.next ? `
+              <button class="series-nav-btn next" id="series-next-book">
+                <span class="series-nav-sub">系列下一篇 ›</span>
+                <span class="series-nav-title">${escapeHtml(seriesInfo.next.title)}</span>
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      ` : '';
+
       if (isMulti) {
         html += `
           <div class="chapter-end-nav">
             <button class="chapter-end-btn" id="end-prev" ${currentChapterIdx <= 0 ? 'disabled' : ''}>‹ 上一章</button>
             <button class="chapter-end-btn" id="end-next" ${currentChapterIdx >= total - 1 ? 'disabled' : ''}>下一章 ›</button>
           </div>
+          ${seriesNavHtml}
         `;
       } else {
         html += `
           <div class="chapter-end-oneshot">
             <div class="oneshot-fin"><span>全文完</span></div>
+            ${seriesNavHtml}
             <button class="chapter-end-btn oneshot-back-btn" id="end-back-shelf">← 返回書架</button>
           </div>
         `;
@@ -2863,6 +3170,14 @@
         document.getElementById('end-next').onclick = (e) => { e.stopPropagation(); goChapter(currentChapterIdx + 1); };
       } else {
         document.getElementById('end-back-shelf').onclick = (e) => { e.stopPropagation(); closeReader(); };
+      }
+      const spBtn = document.getElementById('series-prev-book');
+      if (spBtn && seriesInfo.prev) {
+        spBtn.onclick = (e) => { e.stopPropagation(); openBook(seriesInfo.prev.id, 0, 0); };
+      }
+      const snBtn = document.getElementById('series-next-book');
+      if (snBtn && seriesInfo.next) {
+        snBtn.onclick = (e) => { e.stopPropagation(); openBook(seriesInfo.next.id, 0, 0); };
       }
 
       body.querySelectorAll('.reader-para').forEach(pEl => {
@@ -3005,6 +3320,16 @@
             <button type="button" class="btn btn-sm" id="btn-edit-new-cat">＋ 新分類</button>
           </div>
         </div>
+        <div class="ws-grid-2">
+          <div class="field">
+            <label>系列名稱（同系列可文末連看下一篇）</label>
+            <input type="text" id="edit-series" list="series-datalist" value="${escapeHtml(book.series || '')}" placeholder="選填，例如：雨夜三部曲" />
+          </div>
+          <div class="field">
+            <label>系列順序（數字，例如 1、2、3）</label>
+            <input type="number" id="edit-series-order" step="any" value="${book.series_order !== null && book.series_order !== undefined ? escapeHtml(String(book.series_order)) : ''}" placeholder="1" />
+          </div>
+        </div>
         <div class="field">
           <label>分級印章</label>
           <select id="edit-rating">
@@ -3028,6 +3353,27 @@
             <label>標籤</label>
             <div class="tag-list">${book.tags.map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}</div>
           </div>
+        ` : ''}
+        ${books.length > 1 ? `
+          <details class="merge-details">
+            <summary>📚 併入其他作品成為新章節（把這篇合併成別本書的後續章節）</summary>
+            <div class="merge-details-body">
+              <div class="field">
+                <label>選擇要併入的目標作品（會接在目標作品最後一章後面）</label>
+                <select id="bm-merge-target">
+                  <option value="">請選擇目標作品...</option>
+                  ${books.filter(b => b.id !== book.id).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)).map(b =>
+                    `<option value="${escapeHtml(b.id)}">${escapeHtml(b.title)}${b.category ? ` [${escapeHtml(b.category)}]` : ''}（目前 ${b.chapters ? b.chapters.length : 0} 章）</option>`
+                  ).join('')}
+                </select>
+              </div>
+              <label class="checkbox-row" style="margin-bottom:10px;">
+                <input type="checkbox" id="bm-merge-delete-src" checked />
+                <span>合併完成後刪除這篇獨立作品（書籤會自動轉移到目標作品）</span>
+              </label>
+              <button type="button" class="btn btn-sm btn-primary" id="bm-merge-exec">合併成目標作品的新章節</button>
+            </div>
+          </details>
         ` : ''}
         <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:20px;">
           <div style="display:flex; gap:8px;">
@@ -3075,6 +3421,9 @@
         book.author = box.querySelector('#edit-author').value.trim() || 'Unknown';
         book.category = box.querySelector('#edit-category').value.trim();
         if (book.category) ensureCategoryExists(book.category);
+        book.series = box.querySelector('#edit-series').value.trim();
+        const rawOrd = box.querySelector('#edit-series-order').value.trim();
+        book.series_order = rawOrd !== '' && !Number.isNaN(Number(rawOrd)) ? Number(rawOrd) : null;
         book.rating = box.querySelector('#edit-rating').value;
         book.cover_color = selectedColor;
         await idbPut('books', book);
@@ -3082,6 +3431,61 @@
         renderShelf();
         showToast('已更新作品資訊');
       };
+      const mergeBtn = box.querySelector('#bm-merge-exec');
+      if (mergeBtn) {
+        mergeBtn.onclick = async () => {
+          const targetId = box.querySelector('#bm-merge-target').value;
+          if (!targetId) { showToast('請先選擇要併入的目標作品'); return; }
+          const target = books.find(b => b.id === targetId);
+          if (!target) return;
+          const delSrc = box.querySelector('#bm-merge-delete-src').checked;
+          const srcChs = Array.isArray(book.chapters) ? book.chapters : [];
+          if (srcChs.length === 0) { showToast('此作品沒有章節內容可合併'); return; }
+          if (!confirm(`確定要把《${book.title}》（${srcChs.length} 章）追加到《${target.title}》後方嗎？${delSrc ? '\n合併後會移除《' + book.title + '》原本的獨立條目（書籤會自動轉移）。' : ''}`)) return;
+
+          const baseIdx = Array.isArray(target.chapters) ? target.chapters.length : 0;
+          const cloned = srcChs.map((ch, idx) => {
+            let t = String(ch.title || '').trim();
+            if (srcChs.length === 1 && (!t || t === '正文')) t = book.title;
+            return {
+              title: t || `第 ${baseIdx + idx + 1} 章`,
+              begin_notes: ch.begin_notes || '',
+              end_notes: ch.end_notes || '',
+              paragraphs: Array.isArray(ch.paragraphs) ? [...ch.paragraphs] : []
+            };
+          });
+          target.chapters = [...(target.chapters || []), ...cloned];
+          target.word_count = (Number(target.word_count) || 0) + (Number(book.word_count) || 0);
+          await idbPut('books', target);
+
+          for (const bm of bookmarks.filter(x => x.bookId === book.id)) {
+            if (delSrc) {
+              bm.bookId = target.id;
+              bm.chapterIndex = (Number(bm.chapterIndex) || 0) + baseIdx;
+              await idbPut('bookmarks', bm);
+            } else {
+              const copyBm = Object.assign({}, bm, {
+                id: 'bm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                bookId: target.id,
+                chapterIndex: (Number(bm.chapterIndex) || 0) + baseIdx
+              });
+              await idbPut('bookmarks', copyBm);
+              bookmarks.push(copyBm);
+            }
+          }
+
+          if (delSrc) {
+            await idbDelete('books', book.id);
+            books = books.filter(b => b.id !== book.id);
+          }
+          books = await idbAll('books');
+          bookmarks = await idbAll('bookmarks');
+          close();
+          renderShelf();
+          renderBookmarks();
+          showToast(`已將《${book.title}》併入《${target.title}》（現共 ${target.chapters.length} 章）`);
+        };
+      }
       box.querySelector('#bm-delete').onclick = async () => {
         if (!confirm(`確定要刪除《${book.title}》與相關書籤嗎？`)) return;
         await idbDelete('books', book.id);
@@ -3110,7 +3514,7 @@
         </div>
         <div style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">
           ${escapeHtml(currentBook.original_title || '')}<br>
-          作者：${escapeHtml(currentBook.author || 'Unknown')} · 分級：${escapeHtml(currentBook.rating || '未分')} · 原文 ${(Number(currentBook.word_count) || 0).toLocaleString()} 字${currentBook.category ? ` · 分類：${escapeHtml(currentBook.category)}` : ''}
+          作者：${escapeHtml(currentBook.author || 'Unknown')} · 分級：${escapeHtml(currentBook.rating || '未分')} · 原文 ${(Number(currentBook.word_count) || 0).toLocaleString()} 字${currentBook.category ? ` · 分類：${escapeHtml(currentBook.category)}` : ''}${currentBook.series ? ` · 系列：${escapeHtml(currentBook.series)}${currentBook.series_order !== null && currentBook.series_order !== undefined && currentBook.series_order !== '' ? ' #' + escapeHtml(String(currentBook.series_order)) : ''}` : ''}
         </div>
         ${currentBook.summary ? `<div class="field"><label>簡介</label><div style="font-size:13.5px; line-height:1.7;">${escapeHtml(currentBook.summary).replace(/\n/g, '<br>')}</div></div>` : ''}
         ${currentBook.work_notes ? `<div class="field"><label>作品總註記</label><div style="font-size:13px; color:var(--text-muted); line-height:1.7;">${escapeHtml(currentBook.work_notes).replace(/\n/g, '<br>')}</div></div>` : ''}
@@ -3339,6 +3743,41 @@
     function parseAo3HtmlString(filename, htmlString, rubyMode = wsPrefs.rubyMode || 'parens') {
       const parser = new DOMParser();
       const doc = parser.parseFromString(htmlString, 'text/html');
+
+      // 0) Detect Pixiv saved HTML (Ctrl+S) via meta-preload-data JSON
+      const preloadMeta = doc.getElementById('meta-preload-data');
+      if (preloadMeta && preloadMeta.getAttribute('content')) {
+        try {
+          const pData = JSON.parse(preloadMeta.getAttribute('content'));
+          const novelMap = pData && pData.novel;
+          const firstKey = novelMap ? Object.keys(novelMap)[0] : null;
+          const nv = firstKey ? novelMap[firstKey] : null;
+          if (nv && nv.content) {
+            const pTitle = String(nv.title || filename.replace(/\.(html|htm)$/i, '')).trim();
+            const pAuthor = String(nv.userName || 'Unknown').trim();
+            const pRating = Number(nv.xRestrict) >= 1 ? '限制' : '普遍';
+            const pTags = (nv.tags && Array.isArray(nv.tags.tags)) ? nv.tags.tags.map(t => t.tag).filter(Boolean) : [];
+            const tmpDiv = doc.createElement('div');
+            tmpDiv.innerHTML = String(nv.description || '').replace(/<br\s*\/?>/gi, '\n');
+            const pSummary = (tmpDiv.textContent || '').trim();
+            const dr = parseTextNovelLines(nv.content, {
+              fallbackTitle: pTitle,
+              author: pAuthor,
+              rating: pRating,
+              category: wsPrefs.defaultCategory || '',
+              rubyMode,
+              parseHeaders: false
+            });
+            dr.sourceType = 'Pixiv HTML';
+            dr.tags_src = pTags;
+            dr.tags = pTags;
+            dr.summary_src = pSummary;
+            dr.summary = pSummary;
+            return dr;
+          }
+        } catch (_) {}
+      }
+
       const preface = doc.getElementById('preface') || doc.body;
 
       // 1) Title & Author
@@ -3539,11 +3978,12 @@
       let finalAuthor = (author || '').trim() || 'Unknown';
       let finalRating = rating || '未分';
       let finalCategory = (category || '').trim();
+      let finalSummary = '';
       const tags = [];
 
       let bodyStart = 0;
       if (parseHeaders) {
-        const headerRe = /^(Title|Author|Rating|Tags|Category|CP|書名|作者|分級|標籤|分類)\s*[:：]\s*(.+)$/i;
+        const headerRe = /^(Title|Author|Rating|Tags|Category|CP|Summary|書名|作者|分級|標籤|分類|簡介)\s*[:：]\s*(.+)$/i;
         for (let i = 0; i < Math.min(10, lines.length); i++) {
           const s = lines[i].trim();
           if (!s) { bodyStart = i + 1; continue; }
@@ -3556,6 +3996,7 @@
           else if ((k === 'rating' || k === '分級') && v) finalRating = RATING_MAP[v.toLowerCase()] || v.slice(0, 2);
           else if ((k === 'tags' || k === '標籤') && v) tags.push(...v.split(/[,，、/]/).map(x => x.trim()).filter(Boolean));
           else if ((k === 'category' || k === 'cp' || k === '分類') && v) finalCategory = v;
+          else if ((k === 'summary' || k === '簡介') && v) finalSummary = v;
           bodyStart = i + 1;
         }
       }
@@ -3649,8 +4090,8 @@
         cover_color: hashColor(`${finalTitle}:${finalAuthor}`),
         tags_src: tags,
         tags,
-        summary_src: '',
-        summary: '',
+        summary_src: finalSummary,
+        summary: finalSummary,
         work_notes_src: '',
         work_notes: '',
         glossary: '',
@@ -3837,6 +4278,8 @@
       if (maxEn) maxEn.value = wsPrefs.maxWordsEn || 2500;
       const maxCjk = document.getElementById('qp-max-cjk');
       if (maxCjk) maxCjk.value = wsPrefs.maxCharsCjk || 4000;
+      const catInp = document.getElementById('qp-category');
+      if (catInp && !catInp.value && wsPrefs.defaultCategory) catInp.value = wsPrefs.defaultCategory;
     }
 
     function updateQuickPastePreview() {
@@ -3895,6 +4338,8 @@
         }
       }
 
+      wsPrefs.defaultCategory = customCategory;
+      saveWsPrefs();
       if (customCategory) ensureCategoryExists(customCategory);
       const draft = createDraftFromRawText(inferredTitle, customAuthor, customRating, rawText, chosenRuby, customCategory);
       if (!draft.chapters || draft.chapters.length === 0) {
@@ -3913,7 +4358,6 @@
       ta.value = '';
       document.getElementById('qp-title').value = '';
       document.getElementById('qp-author').value = '';
-      if (document.getElementById('qp-category')) document.getElementById('qp-category').value = '';
       updateQuickPastePreview();
 
       switchMainTab('workshop');
@@ -4853,6 +5297,10 @@
         original_title: draft.original_title || '',
         author: draft.author || 'Unknown',
         category: (draft.category || (existing ? existing.category : '') || '').trim(),
+        series: (draft.series || (existing ? existing.series : '') || '').trim(),
+        series_order: (draft.series_order !== undefined && draft.series_order !== null && draft.series_order !== '')
+          ? Number(draft.series_order)
+          : (existing && existing.series_order !== undefined ? existing.series_order : null),
         rating: draft.rating || '未分',
         word_count: Number(draft.word_count) || 0,
         cover_color: draft.cover_color || hashColor(draft.title),
@@ -4890,6 +5338,11 @@
       const draft = isHtml
         ? parseAo3HtmlString(file.name, text, rubyMode)
         : parseTextNovelFile(file.name, text, rubyMode);
+      const presetCat = (document.getElementById('qp-category') ? document.getElementById('qp-category').value.trim() : '') || wsPrefs.defaultCategory || '';
+      if (!draft.category && presetCat) {
+        draft.category = presetCat;
+        ensureCategoryExists(presetCat);
+      }
       if (!draft.chapters || draft.chapters.length === 0) {
         showToast(isHtml ? '找不到章節內容，請確認是從 AO3 Download -> HTML 下載的檔案' : '檔案內容為空，無法建立專案');
         return;
@@ -4960,6 +5413,9 @@
         original_title: raw.original_title || '',
         author: raw.author || 'Unknown',
         category: String(raw.category || '').trim(),
+        series: String(raw.series || '').trim(),
+        series_order: (raw.series_order !== undefined && raw.series_order !== null && raw.series_order !== '' && !Number.isNaN(Number(raw.series_order)))
+          ? Number(raw.series_order) : null,
         rating: raw.rating || '未分',
         word_count: Number(raw.word_count) || 0,
         cover_color: raw.cover_color || hashColor(title),
@@ -4974,7 +5430,20 @@
       };
     }
 
-    async function handleImportFiles(fileList) {
+    async function handleImportFiles(fileList, opts = {}) {
+      const targetCat = String(opts.targetCategory || '').trim();
+      const catMode = opts.catMode || 'fallback'; // 'fallback' | 'override'
+      if (targetCat) ensureCategoryExists(targetCat);
+      const applyCat = (nb) => {
+        if (catMode === 'override') {
+          nb.category = targetCat;
+        } else if (!nb.category && targetCat) {
+          nb.category = targetCat;
+        }
+        if (nb.category) ensureCategoryExists(nb.category);
+        return nb;
+      };
+
       let importedBooks = 0;
       let importedDrafts = 0;
       for (const file of fileList) {
@@ -4989,8 +5458,7 @@
                 }
               }
               for (const b of parsed.books) {
-                const nb = normalizeBookData(b);
-                if (nb.category) ensureCategoryExists(nb.category);
+                const nb = applyCat(normalizeBookData(b));
                 await idbPut('books', nb);
                 importedBooks++;
               }
@@ -5001,8 +5469,7 @@
                 for (const dr of parsed.drafts) { await idbPut('drafts', dr); importedDrafts++; }
               }
             } else if (Array.isArray(parsed.chapters)) {
-              const nb = normalizeBookData(parsed);
-              if (nb.category) ensureCategoryExists(nb.category);
+              const nb = applyCat(normalizeBookData(parsed));
               await idbPut('books', nb);
               importedBooks++;
             } else {
@@ -5012,7 +5479,8 @@
             showToast(`JSON 解析失敗：${file.name}`);
           }
         } else {
-          await idbPut('books', parsePlainTextBook(file.name, text));
+          const nb = applyCat(parsePlainTextBook(file.name, text));
+          await idbPut('books', nb);
           importedBooks++;
         }
       }
@@ -5113,9 +5581,50 @@
       btn.onclick = () => switchMainTab(btn.dataset.tab);
     });
 
-    document.getElementById('btn-import').onclick = () => document.getElementById('file-import').click();
+    function openImportModal() {
+      const sel = document.getElementById('imp-cat-select');
+      const curActive = (shelfPrefs.activeCategory && shelfPrefs.activeCategory !== '__all__' && shelfPrefs.activeCategory !== '__uncat__')
+        ? shelfPrefs.activeCategory : '';
+      sel.innerHTML = `<option value="">未分類</option>` +
+        shelfPrefs.categories.map(c => `<option value="${escapeHtml(c.name)}" ${c.name === curActive ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
+      document.getElementById('import-modal-overlay').classList.add('open');
+    }
+    const closeImportModal = () => document.getElementById('import-modal-overlay').classList.remove('open');
+    document.getElementById('btn-import').onclick = openImportModal;
+    document.getElementById('btn-close-import').onclick = closeImportModal;
+    document.getElementById('btn-imp-new-cat').onclick = () => {
+      const name = prompt('輸入新分類名稱（例如 CP 名稱）：');
+      if (!name || !name.trim()) return;
+      const clean = ensureCategoryExists(name.trim());
+      const sel = document.getElementById('imp-cat-select');
+      if (!Array.from(sel.options).some(o => o.value === clean)) {
+        const opt = document.createElement('option');
+        opt.value = clean;
+        opt.textContent = clean;
+        sel.appendChild(opt);
+      }
+      sel.value = clean;
+      updateCategoryDatalist();
+    };
+    const runModalImport = async (files) => {
+      if (!files || !files.length) return;
+      const targetCategory = document.getElementById('imp-cat-select').value;
+      const catMode = document.getElementById('imp-cat-mode').value;
+      closeImportModal();
+      await handleImportFiles(files, { targetCategory, catMode });
+    };
+    document.getElementById('btn-imp-pick').onclick = () => document.getElementById('file-import').click();
+    const impDrop = document.getElementById('imp-drop-box');
+    impDrop.onclick = (e) => { if (!e.target.closest('button')) document.getElementById('file-import').click(); };
+    impDrop.addEventListener('dragover', (e) => { e.preventDefault(); impDrop.classList.add('dragover'); });
+    impDrop.addEventListener('dragleave', () => impDrop.classList.remove('dragover'));
+    impDrop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      impDrop.classList.remove('dragover');
+      if (e.dataTransfer.files.length) runModalImport(e.dataTransfer.files);
+    });
     document.getElementById('file-import').onchange = (e) => {
-      if (e.target.files.length) handleImportFiles(e.target.files);
+      if (e.target.files.length) runModalImport(e.target.files);
       e.target.value = '';
     };
 
@@ -5195,6 +5704,13 @@
       }, 80);
     });
     qpTa.addEventListener('input', updateQuickPastePreview);
+    const qpCatEl = document.getElementById('qp-category');
+    if (qpCatEl) {
+      qpCatEl.addEventListener('input', () => {
+        wsPrefs.defaultCategory = qpCatEl.value.trim();
+        saveWsPrefs();
+      });
+    }
     ['qp-ruby-mode', 'qp-max-en', 'qp-max-cjk'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener('change', updateQuickPastePreview);
@@ -5225,37 +5741,106 @@
       }
     };
 
-    // Append Chapter Modal (for multi-page Pixiv / serialized works)
+    // Append Chapter Modal (v8: supports Paste or Multi-.txt/.md files with Pixiv header strip)
+    let wsPendingAppendFiles = [];
     const openAppendModal = (draft) => {
       if (!draft) return;
+      wsPendingAppendFiles = [];
       document.getElementById('append-modal-title').textContent = `追加新章節到《${draft.title}》`;
       document.getElementById('raw-title').value = '';
       document.getElementById('raw-text').value = '';
       document.getElementById('raw-ruby-mode').value = wsPrefs.rubyMode || 'parens';
+      const infoEl = document.getElementById('ws-append-file-info');
+      if (infoEl) { infoEl.style.display = 'none'; infoEl.textContent = ''; }
       document.getElementById('paste-raw-overlay').classList.add('open');
       setTimeout(() => document.getElementById('raw-text').focus(), 80);
     };
-    const closePasteModal = () => document.getElementById('paste-raw-overlay').classList.remove('open');
+    const closePasteModal = () => {
+      wsPendingAppendFiles = [];
+      document.getElementById('paste-raw-overlay').classList.remove('open');
+    };
     document.getElementById('btn-close-paste-raw').onclick = closePasteModal;
     document.getElementById('btn-cancel-paste-raw').onclick = closePasteModal;
+
+    const wsAppendFileInput = document.getElementById('file-ws-append-txt');
+    const wsAppendDrop = document.getElementById('ws-append-file-drop');
+    const stageWsAppendFiles = async (fileList) => {
+      const arr = Array.from(fileList || []).filter(f => /\.(txt|md)$/i.test(f.name));
+      if (!arr.length) { showToast('請選擇 .txt 或 .md 檔案'); return; }
+      arr.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+      wsPendingAppendFiles = [];
+      for (const f of arr) {
+        wsPendingAppendFiles.push({ name: f.name, text: await f.text() });
+      }
+      const infoEl = document.getElementById('ws-append-file-info');
+      if (wsPendingAppendFiles.length === 1) {
+        infoEl.textContent = `✓ 已載入 1 個檔案：${wsPendingAppendFiles[0].name}（直接按右下角即可追加）`;
+        infoEl.style.display = 'block';
+        document.getElementById('raw-text').value = wsPendingAppendFiles[0].text;
+      } else {
+        infoEl.textContent = `✓ 已載入 ${wsPendingAppendFiles.length} 個檔案（將依檔名順序逐一追加）：${wsPendingAppendFiles.map(x => x.name).join('、')}`;
+        infoEl.style.display = 'block';
+      }
+    };
+    document.getElementById('btn-ws-append-pick-file').onclick = (e) => { e.stopPropagation(); wsAppendFileInput.click(); };
+    wsAppendDrop.onclick = () => wsAppendFileInput.click();
+    wsAppendDrop.addEventListener('dragover', (e) => { e.preventDefault(); wsAppendDrop.classList.add('dragover'); });
+    wsAppendDrop.addEventListener('dragleave', () => wsAppendDrop.classList.remove('dragover'));
+    wsAppendDrop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      wsAppendDrop.classList.remove('dragover');
+      if (e.dataTransfer.files.length) stageWsAppendFiles(e.dataTransfer.files);
+    });
+    wsAppendFileInput.onchange = (e) => {
+      if (e.target.files.length) stageWsAppendFiles(e.target.files);
+      e.target.value = '';
+    };
+
     document.getElementById('btn-create-paste-raw').onclick = async () => {
       const draft = getActiveDraft();
       if (!draft) return;
-      const rawText = document.getElementById('raw-text').value.trim();
-      if (!rawText) { showToast('請先貼上章節原文'); return; }
       const chosenRuby = document.getElementById('raw-ruby-mode').value || 'parens';
       wsPrefs.rubyMode = chosenRuby;
       saveWsPrefs();
 
       const customChTitle = document.getElementById('raw-title').value.trim();
-      const parsed = createDraftFromRawText(customChTitle || `第 ${draft.chapters.length + 1} 章`, draft.author, draft.rating, rawText, chosenRuby);
-      if (!parsed.chapters || parsed.chapters.length === 0) {
-        showToast('無法解析章節內容');
-        return;
-      }
+      const rawText = document.getElementById('raw-text').value.trim();
+
+      const sources = (wsPendingAppendFiles.length > 1)
+        ? wsPendingAppendFiles.map(f => ({
+            text: f.text,
+            fallbackTitle: f.name.replace(/\.(txt|md)$/i, ''),
+            parseHeaders: true
+          }))
+        : (rawText ? [{
+            text: rawText,
+            fallbackTitle: customChTitle || (wsPendingAppendFiles[0] ? wsPendingAppendFiles[0].name.replace(/\.(txt|md)$/i, '') : `第 ${draft.chapters.length + 1} 章`),
+            parseHeaders: true
+          }] : []);
+
+      if (!sources.length) { showToast('請先選擇 .txt 檔案或貼上章節原文'); return; }
+
       const startIdx = draft.chapters.length;
-      draft.chapters.push(...parsed.chapters);
-      draft.word_count = (Number(draft.word_count) || 0) + (Number(parsed.word_count) || 0);
+      let addedCount = 0;
+      for (const src of sources) {
+        const parsed = parseTextNovelLines(src.text, {
+          fallbackTitle: src.fallbackTitle,
+          author: draft.author,
+          rating: draft.rating,
+          rubyMode: chosenRuby,
+          parseHeaders: src.parseHeaders
+        });
+        if (parsed.chapters && parsed.chapters.length) {
+          if (sources.length === 1 && customChTitle && parsed.chapters.length === 1) {
+            parsed.chapters[0].original_title = customChTitle;
+            parsed.chapters[0].title = customChTitle;
+          }
+          draft.chapters.push(...parsed.chapters);
+          draft.word_count = (Number(draft.word_count) || 0) + (Number(parsed.word_count) || 0);
+          addedCount += parsed.chapters.length;
+        }
+      }
+      if (addedCount === 0) { showToast('無法解析章節內容'); return; }
       draft.updatedAt = Date.now();
       await idbPut('drafts', draft);
       drafts = await idbAll('drafts');
@@ -5263,7 +5848,7 @@
       closePasteModal();
       renderWorkshop();
       renderShelf();
-      showToast(`已追加 ${parsed.chapters.length} 章至《${draft.title}》並自動切塊`);
+      showToast(`已追加 ${addedCount} 章至《${draft.title}》並自動切塊`);
     };
 
     // Reader controls
@@ -5292,7 +5877,7 @@
     document.querySelectorAll('[data-set-font]').forEach(b => { b.onclick = () => { readerSettings.font = b.dataset.setFont; applyReaderSettings(); }; });
     document.querySelectorAll('[data-set-width]').forEach(b => { b.onclick = () => { readerSettings.width = b.dataset.setWidth; applyReaderSettings(); }; });
 
-    ['toc-overlay', 'settings-overlay', 'book-modal-overlay', 'backup-overlay', 'paste-raw-overlay', 'cat-modal-overlay'].forEach(id => {
+    ['toc-overlay', 'settings-overlay', 'book-modal-overlay', 'backup-overlay', 'paste-raw-overlay', 'cat-modal-overlay', 'import-modal-overlay'].forEach(id => {
       document.getElementById(id).addEventListener('click', (e) => {
         if (e.target.id === id) e.target.classList.remove('open');
       });
