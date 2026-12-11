@@ -1571,8 +1571,8 @@
       <div class="header-actions">
         <button class="btn btn-primary" id="btn-import">＋ 匯入作品</button>
         <button class="btn" id="btn-backup-menu">備份 / 還原</button>
-        <input type="file" id="file-import" accept=".json,.txt,.md" multiple />
-        <input type="file" id="file-restore" accept=".json" />
+        <input type="file" id="file-import" multiple />
+        <input type="file" id="file-restore" />
         <input type="file" id="file-ao3-html" accept=".html,.htm,.txt,.md" />
       </div>
     </header>
@@ -1886,9 +1886,9 @@
         </select>
       </div>
       <div class="imp-drop-box" id="imp-drop-box">
-        <div style="font-size:15px; font-weight:600; margin-bottom:6px;">拖曳 .json / .txt / .md 到這裡，或點擊選擇檔案</div>
-        <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px;">支援一次多選多個檔案批次匯入</div>
-        <button type="button" class="btn btn-primary" id="btn-imp-pick">📂 選擇檔案並匯入</button>
+        <div style="font-size:15px; font-weight:600; margin-bottom:6px;">拖曳 .json / .zip / .txt / .md 到這裡，或點擊選擇檔案</div>
+        <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px;">手機可長按一次多選多個 <code>.json</code> 檔，也可直接匯入打包多書的 <code>.zip</code></div>
+        <label for="file-import" class="btn btn-primary" id="btn-imp-pick" style="cursor:pointer;">📂 選擇檔案（可多選）</label>
       </div>
     </div>
   </div>
@@ -5430,35 +5430,122 @@
       };
     }
 
+    async function extractZipTextEntries(arrayBuffer) {
+      const bytes = new Uint8Array(arrayBuffer);
+      const view = new DataView(arrayBuffer);
+      const len = bytes.length;
+      if (len < 22) throw new Error('ZIP 檔案損毀');
+
+      // Find End of Central Directory (EOCD) signature 0x06054b50
+      const minPos = Math.max(0, len - 65557);
+      let eocd = -1;
+      for (let pos = len - 22; pos >= minPos; pos--) {
+        if (view.getUint32(pos, true) === 0x06054b50) {
+          eocd = pos;
+          break;
+        }
+      }
+      if (eocd === -1) throw new Error('找不到 ZIP 目錄表');
+
+      const totalEntries = view.getUint16(eocd + 10, true);
+      const cdOffset = view.getUint32(eocd + 16, true);
+      const decoder = new TextDecoder('utf-8');
+      const results = [];
+      let ptr = cdOffset;
+
+      for (let i = 0; i < totalEntries; i++) {
+        if (ptr + 46 > len || view.getUint32(ptr, true) !== 0x02014b50) break;
+        const method = view.getUint16(ptr + 10, true);
+        const compSize = view.getUint32(ptr + 20, true);
+        const nameLen = view.getUint16(ptr + 28, true);
+        const extraLen = view.getUint16(ptr + 30, true);
+        const commentLen = view.getUint16(ptr + 32, true);
+        const localOffset = view.getUint32(ptr + 42, true);
+        const name = decoder.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
+        ptr += 46 + nameLen + extraLen + commentLen;
+
+        const baseName = name.split('/').pop() || '';
+        if (!baseName || name.endsWith('/') || name.includes('__MACOSX/') || baseName.startsWith('._')) continue;
+        if (!/\.(json|txt|md)$/i.test(baseName)) continue;
+
+        if (localOffset + 30 > len || view.getUint32(localOffset, true) !== 0x04034b50) continue;
+        const lNameLen = view.getUint16(localOffset + 26, true);
+        const lExtraLen = view.getUint16(localOffset + 28, true);
+        const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+        const compData = bytes.subarray(dataStart, dataStart + compSize);
+
+        let rawBytes = null;
+        if (method === 0) {
+          rawBytes = compData;
+        } else if (method === 8) {
+          if (typeof DecompressionStream === 'undefined') {
+            throw new Error('目前瀏覽器不支援解壓縮 ZIP，請直接多選 .json 檔案匯入');
+          }
+          const ds = new DecompressionStream('deflate-raw');
+          const stream = new Blob([compData]).stream().pipeThrough(ds);
+          const buf = await new Response(stream).arrayBuffer();
+          rawBytes = new Uint8Array(buf);
+        } else {
+          continue;
+        }
+        results.push({ name: baseName, text: decoder.decode(rawBytes) });
+      }
+      return results;
+    }
+
     async function handleImportFiles(fileList, opts = {}) {
+      // Snapshot FileList immediately so clearing input.value never truncates the remaining files!
+      const files = Array.from(fileList || []);
+      if (files.length === 0) return;
+
       const targetCat = String(opts.targetCategory || '').trim();
       const catMode = opts.catMode || 'fallback'; // 'fallback' | 'override'
       if (targetCat) ensureCategoryExists(targetCat);
-      const applyCat = (nb) => {
+
+      let orderOffset = 0;
+      const baseNow = Date.now();
+      const applyCat = (nb, hadAddedAt) => {
         if (catMode === 'override') {
           nb.category = targetCat;
         } else if (!nb.category && targetCat) {
           nb.category = targetCat;
         }
+        if (!hadAddedAt) nb.addedAt = baseNow + (orderOffset++);
         if (nb.category) ensureCategoryExists(nb.category);
         return nb;
       };
 
       let importedBooks = 0;
       let importedDrafts = 0;
-      for (const file of fileList) {
-        const text = await file.text();
-        if (file.name.toLowerCase().endsWith('.json')) {
+      let failedCount = 0;
+
+      const processTextEntry = async (entryName, text) => {
+        const trimmed = String(text || '').replace(/^\ufeff/, '').trim();
+        const lowerName = String(entryName || '').toLowerCase();
+        const looksJson = lowerName.endsWith('.json') || trimmed.startsWith('{') || trimmed.startsWith('[');
+
+        if (looksJson) {
           try {
-            const parsed = JSON.parse(text);
-            if (Array.isArray(parsed.books)) {
+            const parsed = JSON.parse(trimmed);
+            if (Array.isArray(parsed)) {
+              let anyAdded = false;
+              for (const item of parsed) {
+                if (item && Array.isArray(item.chapters)) {
+                  const nb = applyCat(normalizeBookData(item), Boolean(item.addedAt));
+                  await idbPut('books', nb);
+                  importedBooks++;
+                  anyAdded = true;
+                }
+              }
+              if (!anyAdded) failedCount++;
+            } else if (parsed && Array.isArray(parsed.books)) {
               if (parsed.shelfPrefs && Array.isArray(parsed.shelfPrefs.categories)) {
                 for (const c of parsed.shelfPrefs.categories) {
                   if (c && c.name) ensureCategoryExists(c.name, c.color);
                 }
               }
               for (const b of parsed.books) {
-                const nb = applyCat(normalizeBookData(b));
+                const nb = applyCat(normalizeBookData(b), Boolean(b && b.addedAt));
                 await idbPut('books', nb);
                 importedBooks++;
               }
@@ -5468,22 +5555,53 @@
               if (Array.isArray(parsed.drafts)) {
                 for (const dr of parsed.drafts) { await idbPut('drafts', dr); importedDrafts++; }
               }
-            } else if (Array.isArray(parsed.chapters)) {
-              const nb = applyCat(normalizeBookData(parsed));
+            } else if (parsed && Array.isArray(parsed.chapters)) {
+              const nb = applyCat(normalizeBookData(parsed), Boolean(parsed.addedAt));
               await idbPut('books', nb);
               importedBooks++;
             } else {
-              showToast(`格式無法辨識：${file.name}`);
+              failedCount++;
             }
           } catch (_) {
-            showToast(`JSON 解析失敗：${file.name}`);
+            if (lowerName.endsWith('.txt') || lowerName.endsWith('.md')) {
+              const nb = applyCat(parsePlainTextBook(entryName, text), false);
+              await idbPut('books', nb);
+              importedBooks++;
+            } else {
+              failedCount++;
+            }
           }
-        } else {
-          const nb = applyCat(parsePlainTextBook(file.name, text));
+        } else if (lowerName.endsWith('.txt') || lowerName.endsWith('.md')) {
+          const nb = applyCat(parsePlainTextBook(entryName, text), false);
           await idbPut('books', nb);
           importedBooks++;
+        } else {
+          failedCount++;
+        }
+      };
+
+      for (const file of files) {
+        try {
+          const lower = String(file.name || '').toLowerCase();
+          if (lower.endsWith('.zip') || file.type === 'application/zip' || file.type === 'application/x-zip-compressed') {
+            const buf = await file.arrayBuffer();
+            const entries = await extractZipTextEntries(buf);
+            if (entries.length === 0) {
+              failedCount++;
+            } else {
+              for (const ent of entries) {
+                await processTextEntry(ent.name, ent.text);
+              }
+            }
+          } else {
+            const text = await file.text();
+            await processTextEntry(file.name, text);
+          }
+        } catch (err) {
+          failedCount++;
         }
       }
+
       if (importedBooks > 0 || importedDrafts > 0) {
         books = await idbAll('books');
         bookmarks = await idbAll('bookmarks');
@@ -5494,7 +5612,10 @@
         const parts = [];
         if (importedBooks) parts.push(`${importedBooks} 部作品`);
         if (importedDrafts) parts.push(`${importedDrafts} 個翻譯專案`);
-        showToast(`成功匯入 ${parts.join('與 ')}`);
+        const failNote = failedCount ? `（另有 ${failedCount} 個檔案略過）` : '';
+        showToast(`成功匯入 ${parts.join('與 ')}${failNote}`);
+      } else if (failedCount > 0) {
+        showToast(`匯入失敗：共 ${failedCount} 個檔案格式無法辨識`);
       }
     }
 
@@ -5613,19 +5734,23 @@
       closeImportModal();
       await handleImportFiles(files, { targetCategory, catMode });
     };
-    document.getElementById('btn-imp-pick').onclick = () => document.getElementById('file-import').click();
     const impDrop = document.getElementById('imp-drop-box');
-    impDrop.onclick = (e) => { if (!e.target.closest('button')) document.getElementById('file-import').click(); };
+    impDrop.onclick = (e) => {
+      if (e.target.closest('label, button, input')) return;
+      document.getElementById('file-import').click();
+    };
     impDrop.addEventListener('dragover', (e) => { e.preventDefault(); impDrop.classList.add('dragover'); });
     impDrop.addEventListener('dragleave', () => impDrop.classList.remove('dragover'));
     impDrop.addEventListener('drop', (e) => {
       e.preventDefault();
       impDrop.classList.remove('dragover');
-      if (e.dataTransfer.files.length) runModalImport(e.dataTransfer.files);
+      const dropped = Array.from(e.dataTransfer.files || []);
+      if (dropped.length) runModalImport(dropped);
     });
     document.getElementById('file-import').onchange = (e) => {
-      if (e.target.files.length) runModalImport(e.target.files);
+      const picked = Array.from(e.target.files || []);
       e.target.value = '';
+      if (picked.length) runModalImport(picked);
     };
 
     document.getElementById('btn-backup-menu').onclick = () => document.getElementById('backup-overlay').classList.add('open');
@@ -5633,11 +5758,12 @@
     document.getElementById('btn-export-all').onclick = exportFullBackup;
     document.getElementById('btn-import-backup').onclick = () => document.getElementById('file-restore').click();
     document.getElementById('file-restore').onchange = (e) => {
-      if (e.target.files.length) {
-        handleImportFiles(e.target.files);
+      const picked = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (picked.length) {
+        handleImportFiles(picked);
         document.getElementById('backup-overlay').classList.remove('open');
       }
-      e.target.value = '';
     };
 
     // Workshop toolbar & dropzone
@@ -5645,8 +5771,9 @@
     document.getElementById('btn-ws-upload').onclick = () => ao3Input.click();
     document.getElementById('btn-dz-pick').onclick = () => ao3Input.click();
     ao3Input.onchange = (e) => {
-      if (e.target.files.length) handleAo3HtmlFile(e.target.files[0]);
+      const first = e.target.files && e.target.files[0];
       e.target.value = '';
+      if (first) handleAo3HtmlFile(first);
     };
 
     const dz = document.getElementById('ws-empty-dropzone');
@@ -5792,8 +5919,9 @@
       if (e.dataTransfer.files.length) stageWsAppendFiles(e.dataTransfer.files);
     });
     wsAppendFileInput.onchange = (e) => {
-      if (e.target.files.length) stageWsAppendFiles(e.target.files);
+      const picked = Array.from(e.target.files || []);
       e.target.value = '';
+      if (picked.length) stageWsAppendFiles(picked);
     };
 
     document.getElementById('btn-create-paste-raw').onclick = async () => {
