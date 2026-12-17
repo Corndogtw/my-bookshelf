@@ -2076,12 +2076,18 @@
     }
 
     let toastTimer = null;
-    function showToast(msg) {
+    function showToast(msg, durationMs = 2400) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+      if (durationMs > 0) {
+        toastTimer = setTimeout(() => el.classList.remove('show'), durationMs);
+      }
+    }
+
+    function yieldToMain() {
+      return new Promise(resolve => setTimeout(resolve, 0));
     }
 
     /* ========= 2. IndexedDB Storage (v2: books, bookmarks, drafts) ========= */
@@ -2127,6 +2133,75 @@
       });
     }
 
+    function idbGet(store, id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(store, 'readonly');
+        const req = tx.objectStore(store).get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function idbScan(store, mapFn) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(store, 'readonly');
+        const req = tx.objectStore(store).openCursor();
+        const out = [];
+        req.onsuccess = (e) => {
+          const cursor = e.target.result;
+          if (cursor) {
+            out.push(mapFn ? mapFn(cursor.value) : cursor.value);
+            cursor.continue();
+          } else {
+            resolve(out);
+          }
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function idbPatch(store, id, mutator) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(store, 'readwrite');
+        const os = tx.objectStore(store);
+        const getReq = os.get(id);
+        let updated = null;
+        getReq.onsuccess = () => {
+          const rec = getReq.result;
+          if (!rec) return;
+          mutator(rec);
+          updated = rec;
+          os.put(rec);
+        };
+        tx.oncomplete = () => resolve(updated);
+        tx.onerror = () => reject(tx.error || getReq.error);
+        tx.onabort = () => reject(tx.error || new Error('Transaction aborted'));
+      });
+    }
+
+    function idbPatchWhere(store, predicate, mutator) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(store, 'readwrite');
+        const req = tx.objectStore(store).openCursor();
+        let count = 0;
+        req.onsuccess = (e) => {
+          const cursor = e.target.result;
+          if (cursor) {
+            const val = cursor.value;
+            if (predicate(val)) {
+              mutator(val);
+              cursor.update(val);
+              count++;
+            }
+            cursor.continue();
+          }
+        };
+        tx.oncomplete = () => resolve(count);
+        tx.onerror = () => reject(tx.error || req.error);
+        tx.onabort = () => reject(tx.error || new Error('Transaction aborted'));
+      });
+    }
+
     function idbDelete(store, id) {
       return new Promise((resolve, reject) => {
         const tx = db.transaction(store, 'readwrite');
@@ -2136,17 +2211,91 @@
       });
     }
 
+    /* ========= 2.5 Lightweight In-Memory Summaries (Memory Optimization) ========= */
+    function getBookChapterCount(b) {
+      if (!b) return 0;
+      if (Array.isArray(b.chapters)) return b.chapters.length;
+      return Number(b.chapterCount) || 0;
+    }
+
+    function bookToSummary(b) {
+      if (!b) return null;
+      const chs = Array.isArray(b.chapters) ? b.chapters : null;
+      const chCount = chs ? chs.length : (Number(b.chapterCount) || 0);
+      const lastIdx = Math.min(b.lastChapterIndex || 0, Math.max(0, chCount - 1));
+      const lastChTitle = (chs && chs[lastIdx] && chs[lastIdx].title)
+        ? String(chs[lastIdx].title)
+        : String(b.lastChapterTitle || '');
+      const title = b.title || b.original_title || '未命名作品';
+      return {
+        id: b.id,
+        title,
+        original_title: b.original_title || '',
+        author: b.author || 'Unknown',
+        category: String(b.category || '').trim(),
+        series: String(b.series || '').trim(),
+        series_order: (b.series_order !== undefined && b.series_order !== null && b.series_order !== '' && !Number.isNaN(Number(b.series_order)))
+          ? Number(b.series_order) : null,
+        rating: b.rating || '未分',
+        word_count: Number(b.word_count) || 0,
+        cover_color: b.cover_color || hashColor(title),
+        tags: Array.isArray(b.tags) ? b.tags : [],
+        summary: b.summary || '',
+        chapterCount: chCount,
+        lastChapterTitle: lastChTitle,
+        lastChapterIndex: b.lastChapterIndex || 0,
+        lastScrollRatio: b.lastScrollRatio || 0,
+        lastReadAt: b.lastReadAt || null,
+        addedAt: b.addedAt || 0
+      };
+    }
+
+    function upsertBookSummary(bookOrSummary) {
+      const sum = bookToSummary(bookOrSummary);
+      if (!sum || !sum.id) return;
+      const idx = books.findIndex(b => b.id === sum.id);
+      if (idx >= 0) books[idx] = sum;
+      else books.push(sum);
+    }
+
+    function draftToSummary(d) {
+      if (!d) return null;
+      const chs = Array.isArray(d.chapters) ? d.chapters : null;
+      const st = chs
+        ? getDraftStats(d)
+        : (d.stats || { total: 0, done: 0, copied: 0, failed: 0, pending: 0, pct: 0 });
+      return {
+        id: d.id,
+        bookId: d.bookId,
+        title: d.title || d.original_title || '未命名作品',
+        original_title: d.original_title || '',
+        category: String(d.category || '').trim(),
+        chapterCount: chs ? chs.length : (Number(d.chapterCount) || 0),
+        updatedAt: d.updatedAt || 0,
+        stats: st
+      };
+    }
+
+    function upsertDraftSummary(draftOrSummary) {
+      const sum = draftToSummary(draftOrSummary);
+      if (!sum || !sum.id) return;
+      const idx = drafts.findIndex(d => d.id === sum.id);
+      if (idx >= 0) drafts[idx] = sum;
+      else drafts.push(sum);
+    }
+
     /* ========= 3. App State ========= */
-    let books = [];
+    let books = [];         // Lightweight book summaries only (no chapter body text!)
     let bookmarks = [];
-    let drafts = [];
-    let currentBook = null;
+    let drafts = [];        // Lightweight draft summaries only (no chunk text!)
+    let currentBook = null; // Single full book loaded on demand when reading
     let currentChapterIdx = 0;
     let chromeVisible = true;
     let scrollSaveTimer = null;
 
     // Workshop state
     let activeDraftId = null;
+    let activeDraft = null; // Single full draft loaded on demand when in Workshop
     let wsChapterFilter = 'all'; // 'all' or chapter index string
     let apiRunning = false;
     let apiAbortController = null;
@@ -2332,18 +2481,26 @@
       localStorage.setItem('ao3_reader_settings', JSON.stringify(readerSettings));
     }
 
+    function releaseWorkshopMemory() {
+      if (apiRunning) return;
+      activeDraft = null;
+      const wsArea = document.getElementById('ws-workspace');
+      if (wsArea) wsArea.innerHTML = '';
+    }
+
     function switchMainTab(tabName) {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
       document.getElementById('tab-shelf').style.display = tabName === 'shelf' ? 'block' : 'none';
       document.getElementById('tab-bookmarks').style.display = tabName === 'bookmarks' ? 'block' : 'none';
       document.getElementById('tab-workshop').style.display = tabName === 'workshop' ? 'block' : 'none';
+      if (tabName !== 'workshop') releaseWorkshopMemory();
       if (tabName === 'bookmarks') renderBookmarks();
       if (tabName === 'workshop') renderWorkshop();
     }
 
     /* ========= 4. Shelf & Bookmarks Rendering ========= */
     function buildBookCardElement(book, showCatBadge = false) {
-      const chCount = book.chapters ? book.chapters.length : 0;
+      const chCount = getBookChapterCount(book);
       const pct = chCount > 0 && book.lastReadAt
         ? Math.min(100, Math.round((((book.lastChapterIndex || 0) + (book.lastScrollRatio || 0)) / chCount) * 100))
         : 0;
@@ -2540,18 +2697,15 @@
               shelfPrefs.collapsed[clean] = true;
               delete shelfPrefs.collapsed[oldName];
             }
+            await idbPatchWhere('books', b => b.category === oldName, b => { b.category = clean; });
+            await idbPatchWhere('drafts', d => d.category === oldName, d => { d.category = clean; });
             for (const b of books) {
-              if (b.category === oldName) {
-                b.category = clean;
-                await idbPut('books', b);
-              }
+              if (b.category === oldName) b.category = clean;
             }
             for (const d of drafts) {
-              if (d.category === oldName) {
-                d.category = clean;
-                await idbPut('drafts', d);
-              }
+              if (d.category === oldName) d.category = clean;
             }
+            if (activeDraft && activeDraft.category === oldName) activeDraft.category = clean;
             saveShelfPrefs();
             showToast(`已改名為「${clean}」`);
             draw();
@@ -2567,11 +2721,9 @@
             shelfPrefs.categories.splice(i, 1);
             if (shelfPrefs.activeCategory === oldName) shelfPrefs.activeCategory = '__all__';
             delete shelfPrefs.collapsed[oldName];
+            await idbPatchWhere('books', b => b.category === oldName, b => { b.category = ''; });
             for (const b of books) {
-              if (b.category === oldName) {
-                b.category = '';
-                await idbPut('books', b);
-              }
+              if (b.category === oldName) b.category = '';
             }
             saveShelfPrefs();
             showToast(`已刪除分類「${oldName}」`);
@@ -2588,7 +2740,7 @@
       syncCategoriesFromBooks();
 
       const totalBooks = books.length;
-      const totalChapters = books.reduce((sum, b) => sum + (b.chapters ? b.chapters.length : 0), 0);
+      const totalChapters = books.reduce((sum, b) => sum + getBookChapterCount(b), 0);
       const totalWords = books.reduce((sum, b) => sum + (Number(b.word_count) || 0), 0);
       document.getElementById('shelf-stats').textContent =
         `${totalBooks} 部作品 · ${totalChapters} 章 · 原文 ${totalWords.toLocaleString()} 字`;
@@ -2604,11 +2756,12 @@
       const recentBooks = books.filter(b => b.lastReadAt).sort((a, b) => b.lastReadAt - a.lastReadAt);
       if (recentBooks.length > 0 && !shelfBatchMode) {
         const rb = recentBooks[0];
-        const chIdx = Math.min(rb.lastChapterIndex || 0, Math.max(0, rb.chapters.length - 1));
-        const ch = rb.chapters[chIdx] || { title: '' };
-        const chLabel = rb.chapters.length > 1
-          ? `第 ${chIdx + 1} 章${ch.title ? '：' + ch.title : ''}`
-          : (ch.title || '正文');
+        const rbCount = getBookChapterCount(rb);
+        const chIdx = Math.min(rb.lastChapterIndex || 0, Math.max(0, rbCount - 1));
+        const chTitle = rb.lastChapterTitle || '';
+        const chLabel = rbCount > 1
+          ? `第 ${chIdx + 1} 章${chTitle ? '：' + chTitle : ''}`
+          : (chTitle || '正文');
 
         continueSlot.innerHTML = `
           <div class="continue-card" id="continue-card">
@@ -2793,8 +2946,8 @@
           let moved = 0;
           for (const b of books) {
             if (shelfSelectedIds.has(b.id)) {
+              await idbPatch('books', b.id, full => { full.category = target; });
               b.category = target;
-              await idbPut('books', b);
               moved++;
             }
           }
@@ -2864,7 +3017,7 @@
         ];
 
         for (const fe of folderEntries) {
-          const chSum = fe.list.reduce((s, b) => s + (b.chapters ? b.chapters.length : 0), 0);
+          const chSum = fe.list.reduce((s, b) => s + getBookChapterCount(b), 0);
           const preview = fe.list.slice(0, 3);
           let stackHtml = '';
           if (preview.length === 0) {
@@ -3009,7 +3162,7 @@
           <div class="bookmark-top">
             <div>
               <span class="bookmark-book">${escapeHtml(book.title)}</span>${hasDistinctOrig(book) ? `<span class="bookmark-orig">${escapeHtml(book.original_title)}</span>` : ''}
-              <span> · ${book.chapters && book.chapters.length > 1 ? `第 ${bm.chapterIndex + 1} 章${bm.chapterTitle ? '：' + escapeHtml(bm.chapterTitle) : ''}` : '正文'}</span>
+              <span> · ${getBookChapterCount(book) > 1 ? `第 ${bm.chapterIndex + 1} 章${bm.chapterTitle ? '：' + escapeHtml(bm.chapterTitle) : ''}` : '正文'}</span>
             </div>
             <div style="display:flex; align-items:center; gap:6px;">
               <span>${formatRelTime(bm.createdAt)}</span>
@@ -3044,9 +3197,14 @@
     }
 
     async function openBook(bookId, chapterIdx = 0, scrollRatio = 0, targetParaIndex = null) {
-      const book = books.find(b => b.id === bookId);
-      if (!book || !book.chapters || book.chapters.length === 0) return;
+      // Load full chapters on demand from IndexedDB so closed books stay out of RAM
+      const book = await idbGet('books', bookId);
+      if (!book || !Array.isArray(book.chapters) || book.chapters.length === 0) {
+        showToast('找不到這部作品的正文內容');
+        return;
+      }
 
+      releaseWorkshopMemory();
       currentBook = book;
       currentChapterIdx = Math.max(0, Math.min(chapterIdx, book.chapters.length - 1));
 
@@ -3058,6 +3216,7 @@
 
       currentBook.lastChapterIndex = currentChapterIdx;
       currentBook.lastReadAt = Date.now();
+      upsertBookSummary(currentBook);
       await idbPut('books', currentBook);
     }
 
@@ -3225,14 +3384,17 @@
       currentBook.lastChapterIndex = newIdx;
       currentBook.lastScrollRatio = 0;
       currentBook.lastReadAt = Date.now();
+      upsertBookSummary(currentBook);
       await idbPut('books', currentBook);
       renderChapter(0, null);
       setChromeVisible(false);
     }
 
-    function closeReader() {
-      saveCurrentScroll(true);
+    async function closeReader() {
+      await saveCurrentScroll(true);
       document.getElementById('reader-view').classList.remove('active');
+      document.getElementById('reader-body').innerHTML = '';
+      document.getElementById('toc-list').innerHTML = '';
       document.getElementById('shelf-view').style.display = 'block';
       setMetaThemeColor('#121316');
       currentBook = null;
@@ -3242,23 +3404,26 @@
     }
 
     function saveCurrentScroll(immediate = false) {
-      if (!currentBook) return;
+      if (!currentBook) return Promise.resolve();
+      const targetBook = currentBook;
+      const chIdx = currentChapterIdx;
       const doSave = async () => {
-        if (!currentBook) return;
+        if (!targetBook) return;
         const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
         const ratio = Math.max(0, Math.min(1, window.scrollY / maxScroll));
-        currentBook.lastChapterIndex = currentChapterIdx;
-        currentBook.lastScrollRatio = Number(ratio.toFixed(4));
-        currentBook.lastReadAt = Date.now();
-        await idbPut('books', currentBook);
+        targetBook.lastChapterIndex = chIdx;
+        targetBook.lastScrollRatio = Number(ratio.toFixed(4));
+        targetBook.lastReadAt = Date.now();
+        upsertBookSummary(targetBook);
+        await idbPut('books', targetBook);
       };
       if (immediate) {
         clearTimeout(scrollSaveTimer);
-        doSave();
-      } else {
-        clearTimeout(scrollSaveTimer);
-        scrollSaveTimer = setTimeout(doSave, 450);
+        return doSave();
       }
+      clearTimeout(scrollSaveTimer);
+      scrollSaveTimer = setTimeout(doSave, 450);
+      return Promise.resolve();
     }
 
     async function addBookmarkAt(paraIndex, excerpt) {
@@ -3363,7 +3528,7 @@
                 <select id="bm-merge-target">
                   <option value="">請選擇目標作品...</option>
                   ${books.filter(b => b.id !== book.id).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)).map(b =>
-                    `<option value="${escapeHtml(b.id)}">${escapeHtml(b.title)}${b.category ? ` [${escapeHtml(b.category)}]` : ''}（目前 ${b.chapters ? b.chapters.length : 0} 章）</option>`
+                    `<option value="${escapeHtml(b.id)}">${escapeHtml(b.title)}${b.category ? ` [${escapeHtml(b.category)}]` : ''}（目前 ${getBookChapterCount(b)} 章）</option>`
                   ).join('')}
                 </select>
               </div>
@@ -3397,8 +3562,10 @@
       const close = () => overlay.classList.remove('open');
       box.querySelector('#bm-close').onclick = close;
       box.querySelector('#bm-cancel').onclick = close;
-      box.querySelector('#bm-export-one').onclick = () => {
-        downloadJson(sanitizeFilename(book.title) + '.json', book);
+      box.querySelector('#bm-export-one').onclick = async () => {
+        const full = await idbGet('books', book.id);
+        if (!full) { showToast('找不到書籍完整資料'); return; }
+        downloadJson(sanitizeFilename(full.title) + '.json', full);
         showToast('已匯出單書 JSON，可傳至手機匯入');
       };
       box.querySelector('#btn-edit-new-cat').onclick = () => {
@@ -3416,17 +3583,27 @@
         updateCategoryDatalist();
       };
       box.querySelector('#bm-save').onclick = async () => {
-        book.title = box.querySelector('#edit-title').value.trim() || book.title;
-        book.original_title = box.querySelector('#edit-orig').value.trim();
-        book.author = box.querySelector('#edit-author').value.trim() || 'Unknown';
-        book.category = box.querySelector('#edit-category').value.trim();
-        if (book.category) ensureCategoryExists(book.category);
-        book.series = box.querySelector('#edit-series').value.trim();
+        const newTitle = box.querySelector('#edit-title').value.trim() || book.title;
+        const newOrig = box.querySelector('#edit-orig').value.trim();
+        const newAuthor = box.querySelector('#edit-author').value.trim() || 'Unknown';
+        const newCat = box.querySelector('#edit-category').value.trim();
+        if (newCat) ensureCategoryExists(newCat);
+        const newSeries = box.querySelector('#edit-series').value.trim();
         const rawOrd = box.querySelector('#edit-series-order').value.trim();
-        book.series_order = rawOrd !== '' && !Number.isNaN(Number(rawOrd)) ? Number(rawOrd) : null;
-        book.rating = box.querySelector('#edit-rating').value;
-        book.cover_color = selectedColor;
-        await idbPut('books', book);
+        const newSeriesOrd = rawOrd !== '' && !Number.isNaN(Number(rawOrd)) ? Number(rawOrd) : null;
+        const newRating = box.querySelector('#edit-rating').value;
+
+        const patched = await idbPatch('books', book.id, full => {
+          full.title = newTitle;
+          full.original_title = newOrig;
+          full.author = newAuthor;
+          full.category = newCat;
+          full.series = newSeries;
+          full.series_order = newSeriesOrd;
+          full.rating = newRating;
+          full.cover_color = selectedColor;
+        });
+        if (patched) upsertBookSummary(patched);
         close();
         renderShelf();
         showToast('已更新作品資訊');
@@ -3439,14 +3616,17 @@
           const target = books.find(b => b.id === targetId);
           if (!target) return;
           const delSrc = box.querySelector('#bm-merge-delete-src').checked;
-          const srcChs = Array.isArray(book.chapters) ? book.chapters : [];
+          const srcFull = await idbGet('books', book.id);
+          const targetFull = await idbGet('books', targetId);
+          if (!srcFull || !targetFull) { showToast('讀取作品資料失敗'); return; }
+          const srcChs = Array.isArray(srcFull.chapters) ? srcFull.chapters : [];
           if (srcChs.length === 0) { showToast('此作品沒有章節內容可合併'); return; }
-          if (!confirm(`確定要把《${book.title}》（${srcChs.length} 章）追加到《${target.title}》後方嗎？${delSrc ? '\n合併後會移除《' + book.title + '》原本的獨立條目（書籤會自動轉移）。' : ''}`)) return;
+          if (!confirm(`確定要把《${srcFull.title}》（${srcChs.length} 章）追加到《${targetFull.title}》後方嗎？${delSrc ? '\n合併後會移除《' + srcFull.title + '》原本的獨立條目（書籤會自動轉移）。' : ''}`)) return;
 
-          const baseIdx = Array.isArray(target.chapters) ? target.chapters.length : 0;
+          const baseIdx = Array.isArray(targetFull.chapters) ? targetFull.chapters.length : 0;
           const cloned = srcChs.map((ch, idx) => {
             let t = String(ch.title || '').trim();
-            if (srcChs.length === 1 && (!t || t === '正文')) t = book.title;
+            if (srcChs.length === 1 && (!t || t === '正文')) t = srcFull.title;
             return {
               title: t || `第 ${baseIdx + idx + 1} 章`,
               begin_notes: ch.begin_notes || '',
@@ -3454,19 +3634,20 @@
               paragraphs: Array.isArray(ch.paragraphs) ? [...ch.paragraphs] : []
             };
           });
-          target.chapters = [...(target.chapters || []), ...cloned];
-          target.word_count = (Number(target.word_count) || 0) + (Number(book.word_count) || 0);
-          await idbPut('books', target);
+          targetFull.chapters = [...(targetFull.chapters || []), ...cloned];
+          targetFull.word_count = (Number(targetFull.word_count) || 0) + (Number(srcFull.word_count) || 0);
+          await idbPut('books', targetFull);
+          upsertBookSummary(targetFull);
 
-          for (const bm of bookmarks.filter(x => x.bookId === book.id)) {
+          for (const bm of bookmarks.filter(x => x.bookId === srcFull.id)) {
             if (delSrc) {
-              bm.bookId = target.id;
+              bm.bookId = targetFull.id;
               bm.chapterIndex = (Number(bm.chapterIndex) || 0) + baseIdx;
               await idbPut('bookmarks', bm);
             } else {
               const copyBm = Object.assign({}, bm, {
                 id: 'bm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                bookId: target.id,
+                bookId: targetFull.id,
                 chapterIndex: (Number(bm.chapterIndex) || 0) + baseIdx
               });
               await idbPut('bookmarks', copyBm);
@@ -3475,15 +3656,14 @@
           }
 
           if (delSrc) {
-            await idbDelete('books', book.id);
-            books = books.filter(b => b.id !== book.id);
+            await idbDelete('books', srcFull.id);
+            books = books.filter(b => b.id !== srcFull.id);
           }
-          books = await idbAll('books');
           bookmarks = await idbAll('bookmarks');
           close();
           renderShelf();
           renderBookmarks();
-          showToast(`已將《${book.title}》併入《${target.title}》（現共 ${target.chapters.length} 章）`);
+          showToast(`已將《${srcFull.title}》併入《${targetFull.title}》（現共 ${targetFull.chapters.length} 章）`);
         };
       }
       box.querySelector('#bm-delete').onclick = async () => {
@@ -4242,7 +4422,7 @@
 
     /* ========= 9. Workshop UI & Workflows ========= */
     function getActiveDraft() {
-      return drafts.find(d => d.id === activeDraftId) || null;
+      return (activeDraft && activeDraft.id === activeDraftId) ? activeDraft : null;
     }
 
     function getDraftStats(draft) {
@@ -4348,7 +4528,8 @@
       }
 
       await idbPut('drafts', draft);
-      drafts = await idbAll('drafts');
+      upsertDraftSummary(draft);
+      activeDraft = draft;
       activeDraftId = draft.id;
       wsPromptEditTab = null;
       wsQuickPasteOpen = false;
@@ -4373,7 +4554,9 @@
       }
     }
 
-    function renderWorkshop() {
+    let wsRenderSeq = 0;
+    async function renderWorkshop() {
+      const mySeq = ++wsRenderSeq;
       const sel = document.getElementById('ws-draft-select');
       const delBtn = document.getElementById('btn-ws-delete-draft');
       const emptyDz = document.getElementById('ws-empty-dropzone');
@@ -4385,25 +4568,28 @@
       document.getElementById('draft-count').textContent = drafts.length ? `(${drafts.length})` : '';
 
       if (drafts.length === 0) {
+        activeDraft = null;
+        activeDraftId = null;
         sel.innerHTML = '<option value="">尚無翻譯專案</option>';
         delBtn.style.display = 'none';
         qpCard.style.display = 'block';
         qpCollapseBtn.style.display = 'none';
         emptyDz.style.display = 'block';
         wsArea.style.display = 'none';
+        wsArea.innerHTML = '';
         return;
       }
 
       if (!activeDraftId || !drafts.some(d => d.id === activeDraftId)) {
         const sorted = [...drafts].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         activeDraftId = sorted[0].id;
-        wsChapterFilter = sorted[0].chapters.length > 5 ? '0' : 'all';
+        wsChapterFilter = (sorted[0].chapterCount || 0) > 5 ? '0' : 'all';
       }
 
       sel.innerHTML = [...drafts]
         .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
         .map(d => {
-          const st = getDraftStats(d);
+          const st = d.stats || { done: 0, total: 0, pct: 0 };
           return `<option value="${escapeHtml(d.id)}" ${d.id === activeDraftId ? 'selected' : ''}>${escapeHtml(d.title)}（${st.done}/${st.total} 塊 · ${st.pct}%）</option>`;
         }).join('');
 
@@ -4413,7 +4599,21 @@
       emptyDz.style.display = 'none';
       wsArea.style.display = 'block';
 
-      const draft = getActiveDraft();
+      let draft = getActiveDraft();
+      if (!draft) {
+        wsArea.innerHTML = '<div class="ws-card" style="text-align:center; color:var(--text-muted); padding:28px;">正在載入翻譯專案...</div>';
+        const loaded = await idbGet('drafts', activeDraftId);
+        if (mySeq !== wsRenderSeq) return;
+        if (!loaded) {
+          drafts = drafts.filter(d => d.id !== activeDraftId);
+          activeDraftId = null;
+          renderWorkshop();
+          return;
+        }
+        activeDraft = loaded;
+        draft = loaded;
+        upsertDraftSummary(draft);
+      }
       const st = getDraftStats(draft);
       const isApi = wsPrefs.mode === 'api';
       const activeLang = resolveDraftLang(draft);
@@ -4804,6 +5004,7 @@
     }
 
     function updateDraftHeaderProgress(draft) {
+      upsertDraftSummary(draft);
       const st = getDraftStats(draft);
       const fill = document.querySelector('#ws-workspace .progress-bar-fill');
       if (fill) fill.style.width = st.pct + '%';
@@ -5324,7 +5525,7 @@
       }
       const book = compileDraftToBook(draft);
       await idbPut('books', book);
-      books = await idbAll('books');
+      upsertBookSummary(book);
       renderShelf();
       showToast(`《${book.title}》已上架到書架！`);
       switchMainTab('shelf');
@@ -5348,7 +5549,8 @@
         return;
       }
       await idbPut('drafts', draft);
-      drafts = await idbAll('drafts');
+      upsertDraftSummary(draft);
+      activeDraft = draft;
       activeDraftId = draft.id;
       wsPromptEditTab = null;
       wsQuickPasteOpen = false;
@@ -5430,7 +5632,8 @@
       };
     }
 
-    async function extractZipTextEntries(arrayBuffer) {
+    async function streamZipTextEntries(file, onEntry) {
+      const arrayBuffer = await file.arrayBuffer();
       const bytes = new Uint8Array(arrayBuffer);
       const view = new DataView(arrayBuffer);
       const len = bytes.length;
@@ -5450,9 +5653,10 @@
       const totalEntries = view.getUint16(eocd + 10, true);
       const cdOffset = view.getUint32(eocd + 16, true);
       const decoder = new TextDecoder('utf-8');
-      const results = [];
-      let ptr = cdOffset;
 
+      // Pass 1: collect lightweight entry descriptors only (no decompression yet)
+      const descriptors = [];
+      let ptr = cdOffset;
       for (let i = 0; i < totalEntries; i++) {
         if (ptr + 46 > len || view.getUint32(ptr, true) !== 0x02014b50) break;
         const method = view.getUint16(ptr + 10, true);
@@ -5467,36 +5671,46 @@
         const baseName = name.split('/').pop() || '';
         if (!baseName || name.endsWith('/') || name.includes('__MACOSX/') || baseName.startsWith('._')) continue;
         if (!/\.(json|txt|md)$/i.test(baseName)) continue;
+        if (method !== 0 && method !== 8) continue;
+        descriptors.push({ baseName, method, compSize, localOffset });
+      }
 
-        if (localOffset + 30 > len || view.getUint32(localOffset, true) !== 0x04034b50) continue;
-        const lNameLen = view.getUint16(localOffset + 26, true);
-        const lExtraLen = view.getUint16(localOffset + 28, true);
-        const dataStart = localOffset + 30 + lNameLen + lExtraLen;
-        const compData = bytes.subarray(dataStart, dataStart + compSize);
+      // Pass 2: decompress & import ONE entry at a time so peak memory stays tiny
+      let processed = 0;
+      for (let i = 0; i < descriptors.length; i++) {
+        const d = descriptors[i];
+        if (d.localOffset + 30 > len || view.getUint32(d.localOffset, true) !== 0x04034b50) continue;
+        const lNameLen = view.getUint16(d.localOffset + 26, true);
+        const lExtraLen = view.getUint16(d.localOffset + 28, true);
+        const dataStart = d.localOffset + 30 + lNameLen + lExtraLen;
+        const compData = bytes.subarray(dataStart, dataStart + d.compSize);
 
-        let rawBytes = null;
-        if (method === 0) {
-          rawBytes = compData;
-        } else if (method === 8) {
+        let text = '';
+        if (d.method === 0) {
+          text = decoder.decode(compData);
+        } else {
           if (typeof DecompressionStream === 'undefined') {
             throw new Error('目前瀏覽器不支援解壓縮 ZIP，請直接多選 .json 檔案匯入');
           }
           const ds = new DecompressionStream('deflate-raw');
           const stream = new Blob([compData]).stream().pipeThrough(ds);
           const buf = await new Response(stream).arrayBuffer();
-          rawBytes = new Uint8Array(buf);
-        } else {
-          continue;
+          text = decoder.decode(new Uint8Array(buf));
         }
-        results.push({ name: baseName, text: decoder.decode(rawBytes) });
+        processed++;
+        await onEntry(d.baseName, text, i + 1, descriptors.length);
+        text = '';
+        await yieldToMain();
       }
-      return results;
+      return processed;
     }
 
     async function handleImportFiles(fileList, opts = {}) {
-      // Snapshot FileList immediately so clearing input.value never truncates the remaining files!
+      // Snapshot FileList immediately so clearing input.value never truncates the remaining files
       const files = Array.from(fileList || []);
       if (files.length === 0) return;
+
+      releaseWorkshopMemory();
 
       const targetCat = String(opts.targetCategory || '').trim();
       const catMode = opts.catMode || 'fallback'; // 'fallback' | 'override'
@@ -5517,7 +5731,9 @@
 
       let importedBooks = 0;
       let importedDrafts = 0;
+      let importedBookmarks = false;
       let failedCount = 0;
+      const totalFiles = files.length;
 
       const processTextEntry = async (entryName, text) => {
         const trimmed = String(text || '').replace(/^\ufeff/, '').trim();
@@ -5526,15 +5742,19 @@
 
         if (looksJson) {
           try {
-            const parsed = JSON.parse(trimmed);
+            let parsed = JSON.parse(trimmed);
             if (Array.isArray(parsed)) {
               let anyAdded = false;
-              for (const item of parsed) {
+              for (let j = 0; j < parsed.length; j++) {
+                const item = parsed[j];
+                parsed[j] = null;
                 if (item && Array.isArray(item.chapters)) {
                   const nb = applyCat(normalizeBookData(item), Boolean(item.addedAt));
                   await idbPut('books', nb);
+                  upsertBookSummary(nb);
                   importedBooks++;
                   anyAdded = true;
+                  if (j % 4 === 3) await yieldToMain();
                 }
               }
               if (!anyAdded) failedCount++;
@@ -5544,28 +5764,48 @@
                   if (c && c.name) ensureCategoryExists(c.name, c.color);
                 }
               }
-              for (const b of parsed.books) {
+              const bList = parsed.books;
+              for (let j = 0; j < bList.length; j++) {
+                const b = bList[j];
+                bList[j] = null;
                 const nb = applyCat(normalizeBookData(b), Boolean(b && b.addedAt));
                 await idbPut('books', nb);
+                upsertBookSummary(nb);
                 importedBooks++;
+                if (j % 4 === 3) {
+                  showToast(`正在還原書籍 ${j + 1} / ${bList.length}...`, 0);
+                  await yieldToMain();
+                }
               }
               if (Array.isArray(parsed.bookmarks)) {
                 for (const bm of parsed.bookmarks) await idbPut('bookmarks', bm);
+                importedBookmarks = true;
               }
               if (Array.isArray(parsed.drafts)) {
-                for (const dr of parsed.drafts) { await idbPut('drafts', dr); importedDrafts++; }
+                const dList = parsed.drafts;
+                for (let j = 0; j < dList.length; j++) {
+                  const dr = dList[j];
+                  dList[j] = null;
+                  await idbPut('drafts', dr);
+                  upsertDraftSummary(dr);
+                  importedDrafts++;
+                  if (j % 3 === 2) await yieldToMain();
+                }
               }
             } else if (parsed && Array.isArray(parsed.chapters)) {
               const nb = applyCat(normalizeBookData(parsed), Boolean(parsed.addedAt));
               await idbPut('books', nb);
+              upsertBookSummary(nb);
               importedBooks++;
             } else {
               failedCount++;
             }
+            parsed = null;
           } catch (_) {
             if (lowerName.endsWith('.txt') || lowerName.endsWith('.md')) {
               const nb = applyCat(parsePlainTextBook(entryName, text), false);
               await idbPut('books', nb);
+              upsertBookSummary(nb);
               importedBooks++;
             } else {
               failedCount++;
@@ -5574,66 +5814,97 @@
         } else if (lowerName.endsWith('.txt') || lowerName.endsWith('.md')) {
           const nb = applyCat(parsePlainTextBook(entryName, text), false);
           await idbPut('books', nb);
+          upsertBookSummary(nb);
           importedBooks++;
         } else {
           failedCount++;
         }
       };
 
-      for (const file of files) {
+      for (let i = 0; i < totalFiles; i++) {
+        const file = files[i];
+        files[i] = null; // Release File reference promptly for GC
+        if (!file) continue;
+        if (totalFiles > 1) {
+          showToast(`正在匯入 ${i + 1} / ${totalFiles}...`, 0);
+        }
         try {
           const lower = String(file.name || '').toLowerCase();
           if (lower.endsWith('.zip') || file.type === 'application/zip' || file.type === 'application/x-zip-compressed') {
-            const buf = await file.arrayBuffer();
-            const entries = await extractZipTextEntries(buf);
-            if (entries.length === 0) {
-              failedCount++;
-            } else {
-              for (const ent of entries) {
-                await processTextEntry(ent.name, ent.text);
-              }
-            }
+            const cnt = await streamZipTextEntries(file, async (entryName, text, idx, total) => {
+              if (total > 1) showToast(`正在解壓並匯入 ${idx} / ${total}...`, 0);
+              await processTextEntry(entryName, text);
+            });
+            if (cnt === 0) failedCount++;
           } else {
-            const text = await file.text();
+            let text = await file.text();
             await processTextEntry(file.name, text);
+            text = '';
           }
         } catch (err) {
           failedCount++;
         }
+        // Yield between files so mobile browser can GC parsed text and repaint progress
+        if (i + 1 < totalFiles) await yieldToMain();
       }
 
-      if (importedBooks > 0 || importedDrafts > 0) {
-        books = await idbAll('books');
-        bookmarks = await idbAll('bookmarks');
-        drafts = await idbAll('drafts');
+      if (importedBooks > 0 || importedDrafts > 0 || importedBookmarks) {
+        if (importedBookmarks) {
+          bookmarks = await idbAll('bookmarks');
+        }
         renderShelf();
         renderBookmarks();
-        renderWorkshop();
+        const wsTab = document.getElementById('tab-workshop');
+        if (wsTab && wsTab.style.display !== 'none') renderWorkshop();
         const parts = [];
         if (importedBooks) parts.push(`${importedBooks} 部作品`);
         if (importedDrafts) parts.push(`${importedDrafts} 個翻譯專案`);
         const failNote = failedCount ? `（另有 ${failedCount} 個檔案略過）` : '';
-        showToast(`成功匯入 ${parts.join('與 ')}${failNote}`);
+        showToast(parts.length ? `成功匯入 ${parts.join('與 ')}${failNote}` : '還原完成');
       } else if (failedCount > 0) {
         showToast(`匯入失敗：共 ${failedCount} 個檔案格式無法辨識`);
       }
     }
 
     async function exportFullBackup() {
-      const payload = {
+      // Stream books & drafts via IndexedDB cursor into Blob parts to avoid a single giant string in RAM
+      showToast('正在打包完整備份檔...', 0);
+      const parts = [];
+      const header = {
         exportedAt: new Date().toISOString(),
         version: 3,
-        books,
-        bookmarks,
-        drafts,
         shelfPrefs: {
           categories: shelfPrefs.categories,
           viewMode: shelfPrefs.viewMode
         }
       };
+      parts.push(`{"exportedAt":${JSON.stringify(header.exportedAt)},"version":3,"shelfPrefs":${JSON.stringify(header.shelfPrefs)},"bookmarks":${JSON.stringify(bookmarks)},"books":[`);
+
+      let firstBook = true;
+      await idbScan('books', (fullBook) => {
+        parts.push((firstBook ? '' : ',') + JSON.stringify(fullBook));
+        firstBook = false;
+      });
+
+      parts.push('],"drafts":[');
+      let firstDraft = true;
+      await idbScan('drafts', (fullDraft) => {
+        parts.push((firstDraft ? '' : ',') + JSON.stringify(fullDraft));
+        firstDraft = false;
+      });
+      parts.push(']}');
+
       const d = new Date();
       const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-      downloadJson(`bookshelf-backup-${stamp}.json`, payload);
+      const blob = new Blob(parts, { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bookshelf-backup-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
       showToast('已下載完整備份檔');
     }
 
@@ -5691,8 +5962,10 @@
           addedAt: Date.now() - 1000
         }
       ];
-      for (const d of demos) await idbPut('books', d);
-      books = await idbAll('books');
+      for (const d of demos) {
+        await idbPut('books', d);
+        upsertBookSummary(d);
+      }
       renderShelf();
       showToast('已載入範例書籍');
     }
@@ -5703,6 +5976,7 @@
     });
 
     function openImportModal() {
+      releaseWorkshopMemory();
       const sel = document.getElementById('imp-cat-select');
       const curActive = (shelfPrefs.activeCategory && shelfPrefs.activeCategory !== '__all__' && shelfPrefs.activeCategory !== '__uncat__')
         ? shelfPrefs.activeCategory : '';
@@ -5799,19 +6073,21 @@
     document.getElementById('ws-draft-select').onchange = (e) => {
       if (apiRunning) { showToast('請先停止目前的自動翻譯再切換專案'); e.target.value = activeDraftId; return; }
       activeDraftId = e.target.value;
+      activeDraft = null;
       wsPromptEditTab = null;
-      const dr = getActiveDraft();
-      wsChapterFilter = (dr && dr.chapters.length > 5) ? '0' : 'all';
+      const drSum = drafts.find(d => d.id === activeDraftId);
+      wsChapterFilter = (drSum && (drSum.chapterCount || 0) > 5) ? '0' : 'all';
       renderWorkshop();
     };
 
     document.getElementById('btn-ws-delete-draft').onclick = async () => {
       if (apiRunning) { showToast('請先停止自動翻譯'); return; }
-      const dr = getActiveDraft();
+      const dr = getActiveDraft() || drafts.find(d => d.id === activeDraftId);
       if (!dr) return;
       if (!confirm(`確定要刪除翻譯專案《${dr.title}》嗎？（不會刪除已上架到書架的作品）`)) return;
       await idbDelete('drafts', dr.id);
       drafts = drafts.filter(d => d.id !== dr.id);
+      activeDraft = null;
       activeDraftId = null;
       renderWorkshop();
       renderShelf();
@@ -5971,7 +6247,7 @@
       if (addedCount === 0) { showToast('無法解析章節內容'); return; }
       draft.updatedAt = Date.now();
       await idbPut('drafts', draft);
-      drafts = await idbAll('drafts');
+      upsertDraftSummary(draft);
       wsChapterFilter = String(startIdx);
       closePasteModal();
       renderWorkshop();
@@ -6017,14 +6293,14 @@
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
-    // Boot
+    // Boot: cursor-scan lightweight summaries only (never load full novel text at startup!)
     openDB().then(async () => {
-      books = await idbAll('books');
+      books = await idbScan('books', bookToSummary);
       bookmarks = await idbAll('bookmarks');
-      drafts = await idbAll('drafts');
+      drafts = await idbScan('drafts', draftToSummary);
       renderShelf();
       renderBookmarks();
-      renderWorkshop();
+      // Workshop loads its active draft lazily only when user switches to the Workshop tab
     });
   </script>
 </body>
